@@ -39,6 +39,27 @@ const start=b=>mem['last'+b.id]?'Đọc tiếp':'Đọc ngay'
 const status=b=>b.chapters.length?b.chapters.length+' chương':'Sắp ra mắt'
 const intro=b=>`<small>◆　${esc(b.genre||'Truyện tranh')}</small><h1>${esc(b.name)}</h1><div class="meta">${b.author?esc(b.author)+'　·　':''}${status(b)}</div><p>${esc(b.desc)}</p>`
 const begin=b=>b.chapters.length?`<a class="btn primary" href="${read(b)}">${start(b)}　→</a>`:''
+function driveChapter(c){
+ const link='<a target="_blank" rel="noopener noreferrer" href="'+esc(c.folder)+'">Mở thư mục chương trên Drive ↗</a>'
+ return link+c.drivePages.map((id,i)=>`<img data-id="${esc(id)}" referrerpolicy="no-referrer" loading="lazy" width="1024" height="1536" style="height:auto;aspect-ratio:auto 2/3" src="https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w1600" alt="Trang ${i+1}">`).join('')
+}
+main.addEventListener('error',event=>{
+ const img=event.target
+ if(!img.matches?.('img[data-id]'))return
+ const id=encodeURIComponent(img.dataset.id)
+ if(!img.dataset.retry){
+   img.dataset.retry='yes'
+   img.src='https://drive.google.com/thumbnail?id='+id+'&sz=w1600'
+   return
+ }
+ const link=document.createElement('a')
+ link.href='https://drive.google.com/file/d/'+id+'/view'
+ link.className='chapter'
+ link.target='_blank'
+ link.rel='noopener noreferrer'
+ link.textContent=img.alt+' · Xem trực tiếp trên Drive ↗'
+ img.replaceWith(link)
+},true)
 function render(){
  window.scrollTo(0,0)
  const [id,n]=location.hash.slice(1).split('/'), b=books.find(x=>x.id===id)
@@ -64,7 +85,7 @@ function render(){
  }
  mem['last'+id]=i
  const next=i+1<b.chapters.length?`<a class="btn primary" href="#${id}/${i+1}">Sau →</a>`:`<a class="btn" href="#${id}">Mục lục</a>`
- main.innerHTML=`<div class="reader"><a href="#${id}">‹ ${esc(b.name)}</a><div class="row bar">${i?`<a href="#${id}/${i-1}">← Trước</a>`:' ' }<select aria-label="Chọn chương">${b.chapters.map((x,j)=>`<option ${i===j?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${next}</div>${c.drive?`<a target="_blank" rel="noopener" href="https://drive.google.com/file/d/${c.drive}/view${c.query}">Mở trong Google Drive ↗</a><iframe title="Đọc trên Drive" src="https://drive.google.com/file/d/${c.drive}/preview${c.query}"></iframe>`:c.pages.map(p=>`<img loading="lazy" src="${p}" alt="Trang truyện">`).join('')}<div class="row">${next}</div></div>`
+ main.innerHTML=`<div class="reader"><a href="#${id}">‹ ${esc(b.name)}</a><div class="row bar">${i?`<a href="#${id}/${i-1}">← Trước</a>`:' ' }<select aria-label="Chọn chương">${b.chapters.map((x,j)=>`<option ${i===j?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${next}</div>${c.drivePages?driveChapter(c):c.drive?`<a target="_blank" rel="noopener" href="https://drive.google.com/file/d/${c.drive}/view${c.query}">Mở trong Google Drive ↗</a><iframe title="Đọc trên Drive" src="https://drive.google.com/file/d/${c.drive}/preview${c.query}"></iframe>`:c.pages.map(p=>`<img loading="lazy" src="${p}" alt="Trang truyện">`).join('')}<div class="row">${next}</div></div>`
  main.querySelector('select').onchange=e=>location.hash=id+'/'+e.target.selectedIndex
 }
 window.onhashchange=render

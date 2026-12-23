@@ -20,7 +20,7 @@ async function load(){
  el('list').innerHTML=books.map((b,i)=>`<section class="panel">
  <div class="summary"><img class="thumb" alt="" src="${b.cover}"><div class="grow"><h3><a href="/#${b.id}" target="_blank">${esc(b.name)} ↗</a></h3><div class="meta">${esc(b.author)} · ${b.chapters.length} chương</div></div>
  <div class="actions">${button('chapter','＋ Thêm chương',i,'','primary')}${button('book','Sửa truyện',i)}${button('deleteBook','Xóa truyện',i,'','danger')}</div></div>
- ${b.chapters.map((c,j)=>`<div class="item"><div class="grow"><a href="/#${b.id}/${j}" target="_blank">${esc(c.name)} ↗</a><div class="meta">${c.drive?'Tệp Drive':c.pages.length+' ảnh'}</div></div><div class="actions">${button('chapter','Sửa',i,j)}${button('deleteChapter','Xóa',i,j,'danger')}</div></div>`).join('')||'<p class="hint">Chưa có chương. Bạn có thể thêm link Drive sau.</p>'}</section>`).join('')||'Chưa có truyện.'
+ ${b.chapters.map((c,j)=>`<div class="item"><div class="grow"><a href="/#${b.id}/${j}" target="_blank">${esc(c.name)} ↗</a><div class="meta">${c.drive?'Tệp Drive':c.drivePages?c.drivePages.length+' ảnh trên Drive':c.pages.length+' ảnh'}</div></div><div class="actions">${button('chapter','Sửa',i,j)}${button('deleteChapter','Xóa',i,j,'danger')}</div></div>`).join('')||'<p class="hint">Chưa có chương. Bạn có thể thêm link Drive sau.</p>'}</section>`).join('')||'Chưa có truyện.'
 }
 const file=(id,label,multiple='')=>`<label>${label}<input type="file" accept="image/jpeg,image/png,image/webp" id="${id}" ${multiple}></label>`
 const field=(id,label,value='',attrs='')=>`<label>${label}<input id="${id}" value="${esc(value)}" ${attrs}></label>`
@@ -37,7 +37,7 @@ function openEditor(action,i,index=null){
  field('chapter','Tên chương',c?.name||'Chương '+(b.chapters.length+1),'required')+
  field('drive','Link thư mục ảnh hoặc tệp PDF Google Drive','','type="url" placeholder="https://drive.google.com/drive/folders/…"')+
  file('pages','Hoặc chọn ảnh từ máy','multiple')+file('folder','Hoặc chọn thư mục ảnh','multiple webkitdirectory')+
- `<span class="hint">${c?'Để trống phần nội dung để giữ '+(c.drive?'tệp Drive hiện tại':c.pages.length+' ảnh hiện tại')+'. ':''}Bật quyền xem và tải cho người có liên kết. Ảnh JPG, PNG, WebP được xếp theo tên (1, 2, 10…). Tối đa 70 MB. Thư mục Drive chỉ lấy ảnh cấp ngoài cùng.</span>`
+ `<span class="hint">${c?'Để trống phần nội dung để giữ '+(c.drive?'tệp Drive hiện tại':(c.drivePages||c.pages).length+' ảnh hiện tại')+'. ':''}Bật quyền xem cho người có liên kết. Thư mục Drive chỉ lưu liên kết. Ảnh JPG, PNG, WebP được xếp theo tên (1, 2, 10…). Ảnh chọn từ máy sẽ được đưa lên GitHub, tối đa 70 MB. Thư mục Drive chỉ lấy ảnh cấp ngoài cùng.</span>`
  dialog.showModal()
 }
 el('list').onclick=e=>{
@@ -65,7 +65,7 @@ async function submit(push){
  if([...pages,...files('cover'),...files('banner')].reduce((s,f)=>s+f.size,0)>70000000)throw Error('Tổng ảnh vượt 70 MB.')
  for(const id of ['cover','banner'])data[id]=files(id).length?await encode(files(id)[0]):''
  data.pages=await Promise.all(pages.map(encode))
- if(data.drive.includes('/folders/'))out.textContent='Đang tải ảnh Drive, vui lòng giữ trang mở…'
+ if(data.drive.includes('/folders/'))out.textContent='Đang lấy danh sách liên kết Drive, vui lòng giữ trang mở…'
  }
  const r=await fetch(push?'/push':'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  const msg=await r.text()

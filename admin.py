@@ -63,9 +63,18 @@ def save(data):
             raise ValueError('Chọn ảnh hoặc một link Drive.')
         chapter = dict(name=name)
         if '/folders/' in urlsplit(data['drive']).path:
-            from drive_folder import import_images
-            pages, names = import_images(data['drive'], data.get('cover',''))
-            chapter['pages'] = [image(x) for x in pages]
+            from drive_folder import list_images
+            files = list_images(data['drive'])
+            by_name = {}
+            for filename, fid in files:
+                by_name.setdefault(filename, fid)
+            names = list(by_name)
+            u = urlsplit(data['drive'])
+            key = parse_qs(u.query).get('resourcekey',[''])[0]
+            folder = 'https://drive.google.com/drive/folders/'+u.path.rstrip('/').split('/')[-1]
+            if key and re.fullmatch('[A-Za-z0-9_-]+',key):
+                folder += '?resourcekey='+key
+            chapter.update(folder=folder, drivePages=list(by_name.values()))
         elif data['drive']:
             u = urlsplit(data['drive'])
             params = parse_qs(u.query)
@@ -104,7 +113,7 @@ def save(data):
             trash.mkdir(parents=True, exist_ok=True)
             source.replace(trash/(uuid.uuid4().hex+'-'+source.name))
     if names:
-        return f'Đã lưu {len(names)} ảnh thành một chương.\n' + ' → '.join(names)
+        return f'Đã lưu {len(names)} liên kết ảnh Drive thành một chương.\n' + ' → '.join(names)
     return 'Đã lưu trên máy. Nhấn Xuất bản để cập nhật website.'
 
 def publish():
