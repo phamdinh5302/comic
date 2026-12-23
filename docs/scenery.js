@@ -1,4 +1,4 @@
-import {atmosphere} from './atmosphere.js?v=2'
+import {atmosphere} from './atmosphere.js?v=8'
 import * as T from './vendor/three.js'
 
 // The artwork stays in CSS, so the landscape also works without WebGL.

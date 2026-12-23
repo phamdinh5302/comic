@@ -20,7 +20,7 @@ function animate(){
  if(scene)scene.run(play)
  else if(play&&!loading){
  loading=true
- import('./scenery.js?v=5').then(({create})=>{
+ import('./scenery.js?v=8').then(({create})=>{
  scene=create(el('land'))
  scene.set(html.dataset.world,html.dataset.time)
  animate()
@@ -39,7 +39,25 @@ for(const w of ['jade','orbit'])el(w).onclick=()=>{mem.world=html.dataset.world=
 el('theme').onclick=()=>{mem.timeOfDay=html.dataset.time=html.dataset.time==='day'?'night':'day';appearance()}
 el('motion').onclick=()=>{paused=!paused;mem.pause=paused;animate()}
 document.addEventListener('visibilitychange',animate)
-window.addEventListener('scroll',animate,{passive:true})
+const header=document.querySelector('header')
+new ResizeObserver(()=>html.style.setProperty('--head',header.offsetHeight+'px')).observe(header)
+let anchor=0
+function reveal(){
+ anchor=Math.max(0,scrollY)
+ html.classList.remove('scroll-down')
+}
+window.addEventListener('scroll',()=>{
+ const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight))
+ if(y<=12||y<anchor-7)reveal()
+ else if(y>anchor+14){
+   if(y>header.offsetHeight)html.classList.add('scroll-down')
+   anchor=y
+ }
+ animate()
+},{passive:true})
+document.addEventListener('focusin',e=>{
+ if(e.target.closest('header,.bar')&&e.target.matches(':focus-visible'))reveal()
+})
 appearance()
 const url=b=>'#'+b.id
 const read=b=>url(b)+'/'+Math.min(Number(mem['last'+b.id])||0,b.chapters.length-1)
@@ -142,11 +160,12 @@ function render(){
  const toc='#'+id+'?p='+(1+Math.floor(i/perChapter))
  const next=i+1<b.chapters.length?`<a class="btn primary" href="#${id}/${i+1}">Sau →</a>`:`<a class="btn" href="${toc}">Mục lục</a>`
  const prev=i?`<a class="btn" href="#${id}/${i-1}">← Trước</a>`:`<a class="btn" href="${toc}">Mục lục</a>`
- main.innerHTML=`<div class="reader"><a class="back" href="${toc}">‹　${esc(b.name)}</a><div class="bar">${prev}<select aria-label="Chọn chương">${b.chapters.map((x,j)=>`<option ${i===j?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${next}<div id="progress"></div></div><div class="pages">${chapterImages(c)}</div><div class="row">${prev}${next}</div></div>`
+ main.innerHTML=`<div class="reader"><a class="back" href="${toc}">‹　${esc(b.name)}</a><div class="bar"><div class="inscription" aria-hidden="true"><span class="jade-mark">Ngọc giản</span><span class="orbit-mark">READER &nbsp; / &nbsp; ${String(i+1).padStart(2,'0')}</span></div>${prev}<select aria-label="Chọn chương">${b.chapters.map((x,j)=>`<option ${i===j?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${next}<div id="progress"></div></div><div class="pages">${chapterImages(c)}</div><div class="row foot">${prev}${next}</div></div>`
  main.querySelector('select').onchange=e=>location.hash=id+'/'+e.target.selectedIndex
  }
  if(params.has('p')&&el('listStart'))el('listStart').scrollIntoView()
  else window.scrollTo(0,0)
+ reveal()
  animate()
 }
 window.onhashchange=render

@@ -68,6 +68,64 @@ function gasGiant(night){
  }
 }
 
+// Wave crests advance toward the viewer. Match the shoreline and rock silhouettes
+// of each panorama; keep the factory image behind the transparent water surface.
+function lake(c,t,jade,night){
+ const horizon=jade?271:230
+ const depth=333-horizon
+ c.save()
+ c.beginPath()
+ if(jade){
+   c.moveTo(86,horizon);c.lineTo(657,horizon);c.lineTo(720,294)
+   c.lineTo(681,325);c.lineTo(650,333);c.lineTo(189,333);c.lineTo(122,306)
+ }else{
+   c.moveTo(0,horizon);c.lineTo(485,horizon);c.lineTo(627,249)
+   c.lineTo(530,312);c.lineTo(336,333);c.lineTo(0,333)
+ }
+ c.closePath();c.clip()
+ const shadow=night?'#041333':jade?'#075c56':'#0656ac'
+ const light=night?'#bdeaff':'#fffff3'
+ const spread=jade?630:660
+ for(let i=0;i<19;i++){
+   const phase=(i/19+t*.121)%1
+   const y=horizon+depth*(.04+.96*phase*phase)
+   const height=(.34+phase*1.52)*(jade?1:1.2)
+   const wave=(x)=>y+height*(Math.sin(.042*x+t*1.7+i*2)+.45*Math.sin(.099*x-t*2.2+i*4))
+   const fade=Math.sin(phase*Math.PI)
+   for(let j=0;j<10;j++){
+     const x=(jade?90:0)+spread*((j*.1+i*.618+.017*Math.sin(i+j+t))%1)
+     const len=(18+phase*37)*(1+.35*Math.cos(i*4+j*.8+t*2))
+     const gleam=.5+.5*Math.sin(i*1.6+j*3.9+t*2.2)
+     c.beginPath();c.moveTo(x,wave(x))
+     for(let k=1;k<=8;k++){
+       const u=x+len*k/8
+       c.lineTo(u,wave(u))
+     }
+     for(let k=7;k>=0;k--){
+       const u=x+len*k/8
+       c.lineTo(u,wave(u)+Math.sin(k*Math.PI/8)*height*1.2)
+     }
+     c.closePath()
+     c.globalAlpha=fade*(.1+.32*gleam)
+     c.fillStyle=shadow;c.fill()
+     c.translate(0,-height*.92)
+     c.globalAlpha=fade*(.11+.67*gleam**3)
+     c.fillStyle=light;c.fill()
+     c.translate(0,height*.92)
+   }
+ }
+ for(let i=0;i<4;i++){
+   const x=(jade?147:42)+i*142,y=horizon+depth*(.21+(i%3)*.18)
+   for(let k=0;k<3;k++){
+     const f=((t*.39+.26*i+k*.17)%1)
+     c.beginPath();c.ellipse(x,y,3+f*54,.6+f*6,0,0,tau)
+     c.lineWidth=.85*(1-f)+.25
+     c.globalAlpha=.75*Math.sin(f*Math.PI);c.strokeStyle=light;c.stroke()
+   }
+ }
+ c.restore()
+}
+
 export function atmosphere(host){
  const layer=surface(1,1),c=layer.getContext('2d')
  host.prepend(layer)
@@ -152,6 +210,7 @@ export function atmosphere(host){
      c.clearRect(0,0,w,h);c.save()
      c.translate(-sw*u.offset.value.x,h-sh+sh*u.offset.value.y)
      c.scale(sw/800,sh/333)
+     lake(c,t,u.jade.value,u.night.value)
      if(u.jade.value)mountains(t,u.night.value)
      else space(t,u.night.value)
      c.restore()

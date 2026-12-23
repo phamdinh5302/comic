@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="310" viewBox="0 0 24 310">
+<defs><pattern id="ticks" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h6" stroke="#75beff" stroke-width="2"/></pattern></defs>
+<path fill="#0b1c34" d="M0 0h24v310H0z"/>
+<path d="M1 0v310M22 0v310M6 0v26l11 12v88L6 138v108l11 12v48l-4 4" fill="none" stroke="#3b77b2"/>
+<path fill="url(#ticks)" d="M0 48h12v64H0z"/>
+<path d="M18 42v46M6 152v65m11 50v28" stroke="#54ebff" stroke-width="2"/>
+<path fill="#b7faff" d="M9 38h4v5H9zm0 79h4v5H9zm2 84h6v4h-6zm0 8h6v4h-6z"/>
+</svg>
