@@ -12,7 +12,7 @@ function animate(){
  if(scene)scene.run(play)
  else if(play&&!loading){
  loading=true
- import('./scenery.js').then(({create})=>{
+ import('./scenery.js?v=5').then(({create})=>{
  scene=create(el('land'))
  scene.set(html.dataset.world,html.dataset.time)
  animate()

@@ -1,3 +1,4 @@
+import {atmosphere} from './atmosphere.js?v=2'
 import * as T from './vendor/three.js'
 
 // The artwork stays in CSS, so the landscape also works without WebGL.
@@ -7,6 +8,7 @@ export function create(host){
  const context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options)
  const renderer=context?new T.WebGLRenderer({...options,canvas,context}):software(canvas,host)
  host.append(renderer.domElement)
+ const sky=atmosphere(host)
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.1,50)
  camera.position.z=10
  const uniforms={clock:{value:0},scale:{value:new T.Vector2()},offset:{value:new T.Vector2()},jade:{value:1},night:{value:0}}
@@ -37,8 +39,8 @@ export function create(host){
      vec2 q=p*vec2(6.,18.)-vec2(t*.105,0.);
      float fog=noise(q)*.62+noise(q*2.2+t*.05)*.28+noise(q*5.)*.1;
      haze=smoothstep(.35,.81,fog)*(1.-smoothstep(.01,.19,abs(p.y-.39)))*.24;
-     if(night<.5)haze+=.42*(fall(p,.683,.19,.46,.021)+fall(p,.798,.19,.67,.025)+fall(p,.868,.21,.62,.012));
-     else haze+=.44*(fall(p,.667,.19,.44,.02)+fall(p,.784,.19,.55,.028)+fall(p,.905,.29,.63,.018));
+     if(night<.5)haze+=.42*(fall(p,.683,.19,.46,.021)+fall(p,.798,.33,.65,.017)+fall(p,.783,.31,.64,.01));
+     else haze+=.44*(fall(p,.667,.19,.44,.02)+fall(p,.774,.19,.35,.007)+fall(p,.7,.24,.5,.007));
    }
    gl_FragColor=vec4(mix(vec3(1.),vec3(.66,.89,1.),night),haze+wave*.35);
  }`
@@ -54,7 +56,7 @@ export function create(host){
  const colors=[0xffbec1,0xffdfbe,0xfff4da].map(color=>new T.MeshStandardMaterial({color,roughness:.8}))
  for(let i=0;i<24;i++){
    const m=new T.Mesh(petal,colors[i%3])
-   m.scale.set(.052,.011,.024)
+   m.scale.set(.092,.018,.04)
    m.position.z=Math.random()*5-2
    m.userData={u:Math.random(),v:Math.random(),k:.65+Math.random()*.7}
    petals.add(m)
@@ -66,10 +68,10 @@ export function create(host){
  for(let i=0;i<3;i++){
    const ship=new T.Group()
    ship.add(new T.Mesh(hull,new T.MeshStandardMaterial({color:0x6982a5,metalness:.45,side:T.DoubleSide})))
-   const tail=new T.Mesh(new T.ConeGeometry(.019,1.35,6),new T.MeshBasicMaterial({color:0x86edff,transparent:true,opacity:.72}))
+   const tail=new T.Mesh(new T.ConeGeometry(.028,1.35,6),new T.MeshBasicMaterial({color:0x86edff,transparent:true,opacity:.72}))
    tail.rotation.z=Math.PI/2;tail.position.x=-.8;ship.add(tail)
    ship.position.z=-i*2;ship.rotation.x=.46;ship.rotation.z=.08
-   ship.scale.setScalar(.72-i*.12)
+   ship.scale.setScalar(1.64-i*.34)
    ships.add(ship)
  }
  let running=false,last=0,t=0,id,world
@@ -81,6 +83,7 @@ export function create(host){
    uniforms.offset.value.set((1-sx)*(world==='jade'?.81:.74),(1-sy)*(innerWidth<=850?.5:.74))
    camera.aspect=aspect;camera.updateProjectionMatrix()
    renderer.setSize(w,h,false)
+   sky.resize(w,h)
  }
  new ResizeObserver(resize).observe(host)
  function frame(now){
@@ -89,17 +92,18 @@ export function create(host){
    if(now-last<40)return
    t+=Math.min(.08,(now-last)/1000);last=now
    uniforms.clock.value=t
+   sky.draw(t,uniforms)
    if(petals.visible)petals.children.forEach((m,i)=>{
      const {u,v,k}=m.userData,h=(10-m.position.z)*.728
-     m.position.x=(((u+t*k*.029)%1)-.5)*h*camera.aspect*1.12+.23*Math.sin(t+i)
-     m.position.y=(.5-(v+t*k*.046)%1)*h*1.12+.12*Math.cos(i+t)
+     m.position.x=(((u+t*k*.068)%1)-.5)*h*camera.aspect*1.12+.23*Math.sin(t+i)
+     m.position.y=(.5-(v+t*k*.061)%1)*h*1.12+.12*Math.cos(i+t)
      m.rotation.set(t*k,i+t*.77,t*.4+i)
    })
    else ships.children.forEach((m,i)=>{
-     const u=(t*(.035-i*.005)+i*.38+.13)%1
+     const u=(t*(.081-i*.013)+i*.38+.13)%1
      const h=(10-m.position.z)*.728
      m.position.x=(u-.5)*h*camera.aspect*1.5
-     m.position.y=h*(.17+.105*i+(u-.5)*.13)
+     m.position.y=h*(.16+.109*i+(u-.5)*.13)
    })
    renderer.render(scene,camera, ...(context?[]:[uniforms,petals,ships]))
  }
@@ -112,7 +116,7 @@ export function create(host){
    },
    run(play){
      if(running===play)return
-     running=play;renderer.domElement.hidden=!play
+     running=play;renderer.domElement.hidden=!play;sky.hide(!play)
      if(play){last=performance.now();id=requestAnimationFrame(frame)}
      else cancelAnimationFrame(id)
    }
@@ -136,21 +140,6 @@ function software(canvas){
    ctx.save()
    ctx.translate(-sw*u.offset.value.x,h-sh+sh*u.offset.value.y)
    const night=u.night.value
-   if(petals.visible){
-     for(let i=0;i<9;i++){
-       const x=sw*((i*.237+t*.014)%1.5-.25),y=sh*(.54+.15*Math.sin(i*4+t*.16))
-       ctx.save();ctx.translate(x,y);ctx.scale(sw*.25,sh*.078)
-       const fog=ctx.createRadialGradient(0,0,0,0,0,1)
-       fog.addColorStop(0,night?'#c0deff33':'#ffffff55');fog.addColorStop(1,'#ffffff00')
-       ctx.fillStyle=fog;ctx.fillRect(-1,-1,2,2);ctx.restore()
-     }
-     const falls=night?[[.667,.56,.81],[.784,.45,.81],[.905,.37,.71]]:[[.683,.54,.81],[.798,.33,.81],[.868,.38,.79]]
-     for(const [x,a,b] of falls)for(let j=0;j<26;j++){
-       const k=(t*(.42+j%4*.08)+j*.618)%1
-       ctx.fillStyle='rgba(235,251,255,'+Math.sin(k*Math.PI)*.32+')'
-       ctx.fillRect(sw*(x+.008*Math.sin(j*17)),sh*(a+(b-a-.05)*k),1.3,sh*.045)
-     }
-   }
    for(let i=0;i<130;i++){
      const a=(1+Math.sin(t*1.9+i*4))*.16
      ctx.fillStyle='rgba(225,253,255,'+a+')'
@@ -169,7 +158,7 @@ function software(canvas){
      const a=pos(-1.46,0,0),b=pos(-.1,0,0)
      const trail=ctx.createLinearGradient(...a,...b)
      trail.addColorStop(0,'#83faff00');trail.addColorStop(1,'#c1ffff')
-     ctx.strokeStyle=trail;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()
+     ctx.strokeStyle=trail;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()
      for(const side of [-1,1]){
        ctx.fillStyle=side===1?'#45567a':'#e3f4ff'
        ctx.beginPath();ctx.moveTo(...pos(.26,0,0));ctx.lineTo(...pos(-.21,0,side*.17));ctx.lineTo(...b);ctx.fill()
