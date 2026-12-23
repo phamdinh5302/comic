@@ -14,14 +14,18 @@ def save(data):
     if not data['chapter'] or bool(data['drive']) == bool(data['pages']):
         raise ValueError('Nhập tên chương và chọn ảnh hoặc một link Drive.')
     chapter = dict(name=data['chapter'])
-    if data['drive']:
+    names = []
+    if '/folders/' in urlsplit(data['drive']).path:
+        from drive_folder import import_images
+        data['pages'], names = import_images(data['drive'], data['cover'])
+    elif data['drive']:
         u = urlsplit(data['drive'])
         params = parse_qs(u.query)
         match = re.fullmatch(r'/file/d/([\w-]+)(?:/.*)?', u.path)
         fid = match[1] if match else params.get('id',[''])[0] if u.path in ('/open','/uc') else ''
         key = params.get('resourcekey',[''])[0]
         if u.scheme!='https' or u.hostname!='drive.google.com' or not re.fullmatch('[a-zA-Z0-9_-]{10,}',fid) or not re.fullmatch('[a-zA-Z0-9_-]*',key):
-            raise ValueError('Cần link chia sẻ một tệp Drive. Với thư mục, chọn ảnh đã đồng bộ.')
+            raise ValueError('Cần link chia sẻ một tệp Drive. Hoặc dán link thư mục dạng /drive/folders/…')
         chapter.update(drive=fid, query='?resourcekey='+key if key else '')
     if data['book']:
         book = next(b for b in books if b['id']==data['book'])
@@ -54,6 +58,8 @@ def save(data):
     tmp = catalog.with_suffix('.tmp')
     tmp.write_text(json.dumps(books,ensure_ascii=False,indent=2))
     tmp.replace(catalog)
+    if names:
+        return f'Đã lưu {len(names)} ảnh thành một chương. Kiểm tra thứ tự trước khi đẩy lên GitHub.\n' + ' → '.join(names)
     return 'Đã lưu. Xem thư viện trước khi đẩy lên GitHub.'
 
 def publish():

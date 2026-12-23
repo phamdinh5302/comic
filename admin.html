@@ -5,8 +5,9 @@
 <label>Tên chương<input id="chapter" required placeholder="Chương 1"></label>
 <label>Chọn ảnh JPG, PNG, WebP<input type="file" multiple accept="image/jpeg,image/png,image/webp" id="pages"></label>
 <label>Hoặc chọn thư mục ảnh<input type="file" webkitdirectory multiple id="folder"></label>
-<label>Hoặc dán link một tệp Google Drive công khai (nên dùng PDF)<input type="url" id="drive" placeholder="https://drive.google.com/file/d/…/view"></label>
-<output></output><button class="primary">Lưu trên máy</button><button type="button" id="push">Đẩy các chương đã lưu lên GitHub</button></form></main>
+<label>Hoặc dán link Google Drive công khai (thư mục ảnh hoặc tệp PDF)<input type="url" id="drive" placeholder="https://drive.google.com/drive/folders/…"></label>
+<span>Một thư mục = một chương. Ảnh JPG, PNG, WebP được tải về theo tên (1, 2, 10…), bỏ qua thư mục con. Tối đa 70 MB gồm bìa. Khi đẩy lên GitHub, ảnh sẽ công khai.</span>
+<output style="white-space:pre-line;overflow-wrap:anywhere;max-height:180px;overflow:auto" aria-live="polite"></output><button class="primary">Lưu trên máy</button><button type="button" id="push">Đẩy các chương đã lưu lên GitHub</button></form></main>
 <script type="module">
 const el=id=>document.getElementById(id), form=document.querySelector('form'), out=document.querySelector('output')
 const books=await fetch('/books.json').then(r=>r.json())
@@ -30,6 +31,7 @@ form.onsubmit=e=>{e.preventDefault();run(async()=>{
  const cover=el('cover').files[0]
  if(files.reduce((s,f)=>s+f.size,cover?.size||0)>70000000)throw Error('Chương quá 70 MB. Hãy dùng PDF trên Drive.')
  const data=Object.fromEntries(['book','title','desc','chapter','drive'].map(k=>[k,el(k).value.trim()]))
+ if(data.drive.includes('/folders/'))out.textContent='Đang tải và kiểm tra ảnh từ Drive… Vui lòng giữ trang mở.'
  await send('/save',{...data,cover:cover?await encode(cover):'',pages:await Promise.all(files.map(encode))})
  if(!data.book)el('book').add(new Option(data.title,(await fetch('/books.json').then(r=>r.json()))[0].id,true,true))
  el('book').onchange()

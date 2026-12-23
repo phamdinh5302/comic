@@ -1,0 +1,4 @@
+gdown==7.0.1
+pillow==13.0.0
+beautifulsoup4==4.15.0
+requests==2.34.2
