@@ -1,12 +1,11 @@
 # Kệ Truyện
 
-Trang đọc tại https://phamdinh5302.github.io/comic/ sau khi bật GitHub Pages từ main, thư mục /docs.
+[Trang đọc](https://phamdinh5302.github.io/comic/) chạy trên GitHub Pages từ thư mục docs của nhánh main.
 
-## Đăng truyện trên Mac
-1. Nhấp đúp QuanTri.command (cần Python 3.13 và mạng để cài thư viện lần đầu). Giữ Terminal mở khi quản trị.
-2. Tại http://127.0.0.1:8765/admin tạo bộ mới hoặc chọn bộ có sẵn. Nhập chương theo thứ tự đọc.
-3. Chọn ảnh đánh số 01, 02… (tối đa 70 MB mỗi lần, thư mục bao gồm cả thư mục con) hoặc dán link chia sẻ một tệp PDF Google Drive. Bật quyền xem cho bất kỳ ai có liên kết và thử bằng cửa sổ ẩn danh. Trình xem nhúng phụ thuộc Google Drive. Cũng có thể dán link thư mục Drive dạng `https://drive.google.com/drive/folders/…`. Cho phép tải từng ảnh. Mỗi thư mục tạo một chương, chỉ nhập JPG, PNG, WebP cấp ngoài cùng, sắp theo tên (1, 2, 10), bỏ qua thư mục con. Tổng tối đa 70 MB kể cả bìa. Nếu không chọn bìa, ảnh đầu tiên làm bìa bộ mới. Kiểm tra số lượng và thứ tự sau khi lưu vì Drive có thể giới hạn danh sách. Ảnh được sao chép một lần, không tự đồng bộ khi Drive thay đổi.
-4. Lưu và xem thử tại http://127.0.0.1:8765/. Truyện mẫu tự ẩn sau lần đăng đầu tiên.
-5. Bấm đẩy lên GitHub để công khai toàn bộ chương đã lưu, gồm ảnh gốc, thông tin và link Drive trong lịch sử Git. Chỉ đăng nội dung bạn có quyền chia sẻ. Cần Git và quyền đẩy origin main. Đóng Terminal sau khi xong.
+## Quản trị trên Mac
 
-Chương đọc gần nhất, giao diện và truyện đã lưu nằm riêng trong trình duyệt của mỗi thiết bị.
+1. Nhấp đúp QuanTri.command. Lần đầu cần Python 3.13 và mạng để cài thư viện. Giữ Terminal mở trong lúc dùng [quản trị](http://127.0.0.1:8765/admin).
+2. Chọn **Thêm truyện** để tạo bộ mới với tên, tác giả, thể loại, giới thiệu, bìa và ảnh ngang. Có thể lưu trước khi có chương. Dùng **Sửa truyện** để chỉnh thông tin.
+3. Chọn **Thêm chương** trên đúng bộ. Nhập lần lượt theo thứ tự đọc. Chọn một nguồn gồm ảnh trên máy, thư mục ảnh trên máy, link tệp PDF Drive hoặc link thư mục Drive. Cho phép bất kỳ ai có link xem và tải ảnh. Mỗi thư mục Drive tạo một chương, chỉ lấy ảnh JPG, PNG, WebP cấp ngoài cùng theo thứ tự tên (1, 2, 10). Tối đa 70 MB mỗi lần. Kiểm tra số ảnh sau khi lưu vì Drive có thể giới hạn danh sách. Ảnh được sao chép một lần, PDF dùng trình xem Drive.
+4. Khi sửa chương, bỏ trống nguồn để giữ nội dung hoặc nhập nguồn mới để thay toàn bộ. Xóa truyện sẽ xóa cả danh sách chương. Ảnh không còn dùng được chuyển vào .trash trên máy. Thao tác không xóa tệp trên Drive.
+5. **Lưu trên máy** rồi **Xem thử**. **Xuất bản** đẩy tất cả thay đổi lên GitHub công khai qua SSH. Dữ liệu đã đăng vẫn có trong lịch sử Git sau khi xóa. Chỉ đăng nội dung được phép chia sẻ. Có thể đóng Terminal sau khi xuất bản.

@@ -1,41 +1,82 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đăng truyện</title><link rel="stylesheet" href="/style.css">
-<main><form><nav><h2>Đăng chương</h2><a href="/" target="_blank">Xem thư viện ↗</a></nav>
-<select id="book"><option value="">＋ Tạo bộ truyện mới</option></select>
-<section id="details"><label>Tên truyện<input id="title" required></label><label>Giới thiệu<textarea id="desc"></textarea></label><label>Ảnh bìa (tùy chọn)<input type="file" accept="image/jpeg,image/png,image/webp" id="cover"></label></section>
-<label>Tên chương<input id="chapter" required placeholder="Chương 1"></label>
-<label>Chọn ảnh JPG, PNG, WebP<input type="file" multiple accept="image/jpeg,image/png,image/webp" id="pages"></label>
-<label>Hoặc chọn thư mục ảnh<input type="file" webkitdirectory multiple id="folder"></label>
-<label>Hoặc dán link Google Drive công khai (thư mục ảnh hoặc tệp PDF)<input type="url" id="drive" placeholder="https://drive.google.com/drive/folders/…"></label>
-<span>Một thư mục = một chương. Ảnh JPG, PNG, WebP được tải về theo tên (1, 2, 10…), bỏ qua thư mục con. Tối đa 70 MB gồm bìa. Khi đẩy lên GitHub, ảnh sẽ công khai.</span>
-<output style="white-space:pre-line;overflow-wrap:anywhere;max-height:180px;overflow:auto" aria-live="polite"></output><button class="primary">Lưu trên máy</button><button type="button" id="push">Đẩy các chương đã lưu lên GitHub</button></form></main>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị · Kệ Truyện</title><link rel="stylesheet" href="/style.css?v=3">
+<header><a href="/admin" class="brand"><b>仙</b> Quản trị</a><nav><a href="/" target="_blank">Xem thử ↗</a><button class="primary" id="push">Xuất bản</button></nav></header>
+<main>
+<section class="hero"><img src="mountains.svg" alt=""><article><small>◆　Kệ Truyện</small><h1>Tàng thư các</h1><div id="stats"></div></article></section>
+<div class="row"><h2>Danh sách truyện</h2><button class="primary" id="new">＋ Thêm truyện</button></div>
+<output id="notice" aria-live="polite"></output>
+<p class="hint">Lưu trên máy để xem thử. Nút Xuất bản sẽ đẩy tất cả thay đổi lên GitHub công khai.</p>
+<div id="list"></div></main>
+<dialog><form><h3></h3><div id="fields" style="display:grid;gap:14px;min-width:0"></div>
+<output id="feedback" aria-live="polite"></output><div class="actions"><button type="button" id="cancel">Hủy</button><button id="save" class="primary">Lưu trên máy</button></div></form></dialog>
 <script type="module">
-const el=id=>document.getElementById(id), form=document.querySelector('form'), out=document.querySelector('output')
-const books=await fetch('/books.json').then(r=>r.json())
-for(const b of books)el('book').add(new Option(b.name,b.id))
-el('book').onchange=()=>el('title').disabled=el('details').hidden=!!el('book').value
+const el=id=>document.getElementById(id), dialog=document.querySelector('dialog'), form=document.querySelector('form')
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const button=(act,title,i,j='',cls='')=>`<button class="${cls}" data-act="${act}" data-i="${i}" data-j="${j}">${title}</button>`
+let books, edit, busy=false
+async function load(){
+ books=await fetch('/books.json',{cache:'no-store'}).then(r=>r.json())
+ el('stats').textContent=books.length+' bộ truyện　·　'+books.reduce((n,b)=>n+b.chapters.length,0)+' chương'
+ el('list').innerHTML=books.map((b,i)=>`<section class="panel">
+ <div class="summary"><img class="thumb" alt="" src="${b.cover}"><div class="grow"><h3><a href="/#${b.id}" target="_blank">${esc(b.name)} ↗</a></h3><div class="meta">${esc(b.author)} · ${b.chapters.length} chương</div></div>
+ <div class="actions">${button('chapter','＋ Thêm chương',i,'','primary')}${button('book','Sửa truyện',i)}${button('deleteBook','Xóa truyện',i,'','danger')}</div></div>
+ ${b.chapters.map((c,j)=>`<div class="item"><div class="grow"><a href="/#${b.id}/${j}" target="_blank">${esc(c.name)} ↗</a><div class="meta">${c.drive?'Tệp Drive':c.pages.length+' ảnh'}</div></div><div class="actions">${button('chapter','Sửa',i,j)}${button('deleteChapter','Xóa',i,j,'danger')}</div></div>`).join('')||'<p class="hint">Chưa có chương. Bạn có thể thêm link Drive sau.</p>'}</section>`).join('')||'Chưa có truyện.'
+}
+const file=(id,label,multiple='')=>`<label>${label}<input type="file" accept="image/jpeg,image/png,image/webp" id="${id}" ${multiple}></label>`
+const field=(id,label,value='',attrs='')=>`<label>${label}<input id="${id}" value="${esc(value)}" ${attrs}></label>`
+function openEditor(action,i,index=null){
+ if(busy)return
+ const b=books[i], c=b?.chapters[index], del=action.startsWith('delete')
+ edit={action,book:b?.id||'',index,snapshot:books}
+ dialog.querySelector('h3').textContent=del?'Xác nhận xóa':action==='book'?(b?'Sửa truyện':'Thêm truyện'):(c?'Sửa chương':'Thêm chương')+' · '+b.name
+ el('save').textContent=del?'Xác nhận xóa':'Lưu trên máy'
+ el('feedback').textContent=''
+ el('fields').innerHTML=del?`<p>Xóa “${esc(c?.name||b.name)}”${c?'':' và toàn bộ '+b.chapters.length+' chương'} khỏi thư viện trên máy? Khi xuất bản, nội dung sẽ biến mất khỏi website nhưng vẫn còn trong lịch sử Git.</p>`:
+ action==='book'?field('title','Tên truyện',b?.name,'required')+field('author','Tác giả',b?.author)+field('genre','Thể loại',b?.genre)+
+ `<label>Giới thiệu<textarea rows="4" id="desc">${esc(b?.desc)}</textarea></label>`+file('cover','Bìa dọc (2∶3)')+file('banner','Ảnh ngang trang chủ')+'<span class="hint">Có thể để trống ảnh và thêm chương sau. Nếu đang sửa, ảnh cũ được giữ nguyên khi không chọn ảnh mới.</span>':
+ field('chapter','Tên chương',c?.name||'Chương '+(b.chapters.length+1),'required')+
+ field('drive','Link thư mục ảnh hoặc tệp PDF Google Drive','','type="url" placeholder="https://drive.google.com/drive/folders/…"')+
+ file('pages','Hoặc chọn ảnh từ máy','multiple')+file('folder','Hoặc chọn thư mục ảnh','multiple webkitdirectory')+
+ `<span class="hint">${c?'Để trống phần nội dung để giữ '+(c.drive?'tệp Drive hiện tại':c.pages.length+' ảnh hiện tại')+'. ':''}Bật quyền xem và tải cho người có liên kết. Ảnh JPG, PNG, WebP được xếp theo tên (1, 2, 10…). Tối đa 70 MB. Thư mục Drive chỉ lấy ảnh cấp ngoài cùng.</span>`
+ dialog.showModal()
+}
+el('list').onclick=e=>{
+ const d=e.target.closest('button')?.dataset
+ if(d)openEditor(d.act,Number(d.i),d.j===''?null:Number(d.j))
+}
+el('new').onclick=()=>openEditor('book',-1)
+el('cancel').onclick=()=>dialog.close()
+dialog.oncancel=e=>{if(busy)e.preventDefault()}
 const encode=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(file)})
-async function send(path,data){
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+async function submit(push){
+ if(busy)return
+ busy=true
+ const out=el(push?'notice':'feedback')
+ out.textContent=push?'Đang xuất bản…':'Đang lưu và kiểm tra dữ liệu…'
+ document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{
+ const data=push?{}:{...edit}
+ if(!push){
+ for(const id of ['title','author','genre','desc','chapter','drive'])data[id]=el(id)?.value.trim()||''
+ const files=id=>Array.from(el(id)?.files||[])
+ const pages=[...files('pages'),...files('folder')].filter(f=>/\.(png|webp|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))
+ if([files('pages').length,files('folder').length,data.drive].filter(Boolean).length>1)throw Error('Chỉ chọn một nguồn cho chương.')
+ if((files('pages').length||files('folder').length)&&!pages.length)throw Error('Không thấy ảnh phù hợp.')
+ if([...pages,...files('cover'),...files('banner')].reduce((s,f)=>s+f.size,0)>70000000)throw Error('Tổng ảnh vượt 70 MB.')
+ for(const id of ['cover','banner'])data[id]=files(id).length?await encode(files(id)[0]):''
+ data.pages=await Promise.all(pages.map(encode))
+ if(data.drive.includes('/folders/'))out.textContent='Đang tải ảnh Drive, vui lòng giữ trang mở…'
+ }
+ const r=await fetch(push?'/push':'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  const msg=await r.text()
  if(!r.ok)throw Error(msg)
- out.textContent=msg
+ if(!push){await load();dialog.close()}
+ el('notice').textContent=msg
+ el('notice').scrollIntoView({block:'nearest'})
+ }catch(e){out.textContent=e.message}
+ finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
-async function run(fn){
- form.querySelectorAll('button').forEach(b=>b.disabled=true)
- out.textContent='Đang xử lý…'
- try{await fn()}catch(e){out.textContent=e.message}
- finally{form.querySelectorAll('button').forEach(b=>b.disabled=false)}
-}
-form.onsubmit=e=>{e.preventDefault();run(async()=>{
- const files=[...el('pages').files,...el('folder').files].filter(f=>/\.(png|webp|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))
- const cover=el('cover').files[0]
- if(files.reduce((s,f)=>s+f.size,cover?.size||0)>70000000)throw Error('Chương quá 70 MB. Hãy dùng PDF trên Drive.')
- const data=Object.fromEntries(['book','title','desc','chapter','drive'].map(k=>[k,el(k).value.trim()]))
- if(data.drive.includes('/folders/'))out.textContent='Đang tải và kiểm tra ảnh từ Drive… Vui lòng giữ trang mở.'
- await send('/save',{...data,cover:cover?await encode(cover):'',pages:await Promise.all(files.map(encode))})
- if(!data.book)el('book').add(new Option(data.title,(await fetch('/books.json').then(r=>r.json()))[0].id,true,true))
- el('book').onchange()
- for(const k of ['chapter','drive','pages','folder','cover'])el(k).value=''
-})}
-el('push').onclick=()=>run(()=>send('/push',{}))
+form.onsubmit=e=>{e.preventDefault();submit(false)}
+el('push').onclick=()=>submit(true)
+await load()
 </script></html>

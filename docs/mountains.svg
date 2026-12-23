@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 440" preserveAspectRatio="xMidYMax slice">
+<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#386059"/><stop offset="1" stop-color="#091919"/></linearGradient>
+<path id="peak" d="M0 420l100-75 34-82 27-20 23-49 14 3 28-56 9 46 23 21 12 57 18 4 30 44 63 56 102 51z"/>
+<path id="bird" d="M0 0q11-2 18 6Q26-5 41-4 25 0 19 11Z"/></defs>
+<path fill="#102928" d="M0 0h1440v440H0z"/>
+<circle cx="1090" cy="156" r="103" fill="#e7ce8f"/><circle cx="1090" cy="156" r="114" stroke="#bfaa74" fill="none"/>
+<g fill="#34534b"><use href="#peak" x="660" y="22"/><use href="#peak" x="964" y="16"/><use href="#peak" x="-108"/></g>
+<g fill="url(#a)"><use href="#peak" x="-40" y="-44"/><use href="#peak" x="266" y="44"/><use href="#peak" x="730" y="60"/><use href="#peak" x="1070" y="-75"/></g>
+<path fill="#cfe9d8" opacity=".12" d="M0 290Q730 390 1420 217L774 346 1440 302 0 417Z"/>
+<path fill="#091919" d="M0 219l150 74 64 11 98 64 280 36 201-38 115 17 203-79 80-7 102-43 147-110v296H0z"/>
+<g fill="#132d29"><use href="#bird" x="1040" y="111"/><use href="#bird" x="1104" y="95"/><use href="#bird" x="1085" y="138"/></g></svg>

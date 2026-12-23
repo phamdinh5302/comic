@@ -8,59 +8,104 @@ DOCS = ROOT / 'docs'
 HOST = '127.0.0.1:8765'
 lock = threading.Lock()
 
+def assets(books):
+    paths = set()
+    for b in books:
+        paths.update([b.get('cover',''), b.get('banner','')])
+        for c in b['chapters']:
+            paths.update(c.get('pages', []))
+    return {p for p in paths if re.fullmatch(r'images/[\w-]+\.(png|jpg|webp)', p)}
+
 def save(data):
     catalog = DOCS / 'books.json'
     books = json.loads(catalog.read_text())
-    if not data['chapter'] or bool(data['drive']) == bool(data['pages']):
-        raise ValueError('Nhập tên chương và chọn ảnh hoặc một link Drive.')
-    chapter = dict(name=data['chapter'])
-    names = []
-    if '/folders/' in urlsplit(data['drive']).path:
-        from drive_folder import import_images
-        data['pages'], names = import_images(data['drive'], data['cover'])
-    elif data['drive']:
-        u = urlsplit(data['drive'])
-        params = parse_qs(u.query)
-        match = re.fullmatch(r'/file/d/([\w-]+)(?:/.*)?', u.path)
-        fid = match[1] if match else params.get('id',[''])[0] if u.path in ('/open','/uc') else ''
-        key = params.get('resourcekey',[''])[0]
-        if u.scheme!='https' or u.hostname!='drive.google.com' or not re.fullmatch('[a-zA-Z0-9_-]{10,}',fid) or not re.fullmatch('[a-zA-Z0-9_-]*',key):
-            raise ValueError('Cần link chia sẻ một tệp Drive. Hoặc dán link thư mục dạng /drive/folders/…')
-        chapter.update(drive=fid, query='?resourcekey='+key if key else '')
-    if data['book']:
-        book = next(b for b in books if b['id']==data['book'])
-        if any(c['name']==data['chapter'] for c in book['chapters']):
-            raise ValueError('Tên chương đã tồn tại.')
-        books.remove(book)
-    else:
-        if not data['title']:
-            raise ValueError('Thiếu tên truyện.')
-        book = dict(id=uuid.uuid4().hex,name=data['title'],desc=data['desc'],chapters=[])
+    if 'snapshot' in data and data['snapshot'] != books:
+        raise ValueError('Dữ liệu đã thay đổi ở cửa sổ khác. Tải lại trước khi sửa.')
+    before = assets(books)
     pending = {}
+    names = []
     def image(encoded):
-        raw = base64.b64decode(encoded,validate=True)
+        raw = base64.b64decode(encoded, validate=True)
         ext = 'png' if raw.startswith(b'\x89PNG\r\n\x1a\n') else 'jpg' if raw.startswith(b'\xff\xd8\xff') else 'webp' if raw.startswith(b'RIFF') and raw[8:12]==b'WEBP' else None
         if not ext:
             raise ValueError('Chỉ nhận JPG, PNG, WebP.')
         path = 'images/'+uuid.uuid4().hex+'.'+ext
         pending[path] = raw
         return path
-    pages = [image(x) for x in data['pages']]
-    if pages:
-        chapter['pages'] = pages
-    if not data['book']:
-        book['cover'] = image(data['cover']) if data['cover'] else (pages or ['night.svg'])[0]
-    book['chapters'].append(chapter)
-    books.insert(0,book)
+
+    action = data.get('action', 'chapter')
+    book = next((b for b in books if b['id']==data['book']), None)
+    if not book:
+        if data['book'] or action not in ('book','chapter'):
+            raise ValueError('Không tìm thấy truyện.')
+        book = dict(id=uuid.uuid4().hex, chapters=[], cover='mountains.svg')
+        books.insert(0, book)
+    if action=='book' or not data['book']:
+        if not data['title'].strip():
+            raise ValueError('Thiếu tên truyện.')
+        book.update(name=data['title'].strip(), desc=data['desc'], author=data.get('author',''), genre=data.get('genre',''))
+        for field in ('cover','banner'):
+            if data.get(field):
+                book[field]=image(data[field])
+    chapters = book['chapters']
+    index = data.get('index')
+    if index is not None and (type(index)!=int or not 0<=index<len(chapters)):
+        raise ValueError('Không tìm thấy chương.')
+    if action=='deleteBook':
+        books.remove(book)
+    elif action=='deleteChapter' and index is not None:
+        chapters.pop(index)
+    elif action=='chapter':
+        name = data['chapter'].strip()
+        if not name or any(c['name']==name for j,c in enumerate(chapters) if j!=index):
+            raise ValueError('Tên chương trống hoặc đã tồn tại.')
+        if data['drive'] and data['pages']:
+            raise ValueError('Chọn ảnh hoặc một link Drive.')
+        chapter = dict(name=name)
+        if '/folders/' in urlsplit(data['drive']).path:
+            from drive_folder import import_images
+            pages, names = import_images(data['drive'], data.get('cover',''))
+            chapter['pages'] = [image(x) for x in pages]
+        elif data['drive']:
+            u = urlsplit(data['drive'])
+            params = parse_qs(u.query)
+            match = re.fullmatch(r'/file/d/([\w-]+)(?:/.*)?', u.path)
+            fid = match[1] if match else params.get('id',[''])[0] if u.path in ('/open','/uc') else ''
+            key = params.get('resourcekey',[''])[0]
+            if u.scheme!='https' or u.hostname!='drive.google.com' or not re.fullmatch('[a-zA-Z0-9_-]{10,}',fid) or not re.fullmatch('[a-zA-Z0-9_-]*',key):
+                raise ValueError('Link Google Drive không hợp lệ.')
+            chapter.update(drive=fid, query='?resourcekey='+key if key else '')
+        elif data['pages']:
+            chapter['pages'] = [image(x) for x in data['pages']]
+        elif index is not None:
+            chapter = dict(chapters[index], name=name)
+        else:
+            raise ValueError('Hãy chọn ảnh hoặc nhập link Drive.')
+        if index is None:
+            if not chapters and book['cover']=='mountains.svg' and chapter.get('pages'):
+                book['cover']=chapter['pages'][0]
+            chapters.append(chapter)
+        else:
+            chapters[index]=chapter
+        books.remove(book)
+        books.insert(0,book)
+    elif action!='book':
+        raise ValueError('Thao tác không hợp lệ.')
     for path,raw in pending.items():
         (DOCS/'images').mkdir(exist_ok=True)
         (DOCS/path).write_bytes(raw)
     tmp = catalog.with_suffix('.tmp')
-    tmp.write_text(json.dumps(books,ensure_ascii=False,indent=2))
+    tmp.write_text(json.dumps(books,ensure_ascii=False,indent=2)+'\n')
     tmp.replace(catalog)
+    for path in before-assets(books):
+        source = DOCS / path
+        if source.is_file():
+            trash = DOCS.parent/'.trash'/DOCS.name
+            trash.mkdir(parents=True, exist_ok=True)
+            source.replace(trash/(uuid.uuid4().hex+'-'+source.name))
     if names:
-        return f'Đã lưu {len(names)} ảnh thành một chương. Kiểm tra thứ tự trước khi đẩy lên GitHub.\n' + ' → '.join(names)
-    return 'Đã lưu. Xem thư viện trước khi đẩy lên GitHub.'
+        return f'Đã lưu {len(names)} ảnh thành một chương.\n' + ' → '.join(names)
+    return 'Đã lưu trên máy. Nhấn Xuất bản để cập nhật website.'
 
 def publish():
     def git(*args):
