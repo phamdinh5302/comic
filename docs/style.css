@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{--bg:#10131b;--fg:#f6f5ef;--panel:#202532;--accent:#ffbd68;background:var(--bg);color:var(--fg);margin:auto;font:16px/1.5 system-ui}
+.light{--bg:#faf6ef;--fg:#171923;--panel:#eae3d8;--accent:#ffb359}
+header,main{width:min(1120px,92%);margin:auto}
+header,nav,.row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header{height:84px;justify-content:space-between}
+.brand{font-size:22px;font-weight:850;letter-spacing:-1px}
+b{background:var(--accent);color:#141824;padding:2px 7px;border-radius:8px}
+a{text-decoration:none;color:inherit}
+nav a:hover,.card:hover{opacity:.75}
+button,.btn,input,select,textarea{border:0;border-radius:12px;background:var(--panel);color:inherit;padding:12px 16px;font:inherit;max-width:100%}
+button,.btn,select{cursor:pointer;font-weight:650}
+.primary{background:var(--accent);color:#171821}
+.hero{background:linear-gradient(90deg,#101831 0%,#101831cd 33%,transparent 80%),url(night.svg) center/cover;color:white;border-radius:24px;padding:56px 5%;min-height:340px}
+small{font-weight:700;letter-spacing:2px;color:#ffca80}
+h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.04em;line-height:1.08;margin:18px 0}
+p{white-space:pre-line;max-width:48ch;opacity:.82}
+.hero p{margin-bottom:32px}
+.row{justify-content:space-between;margin:24px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px;padding-bottom:60px}
+.card img,.cover{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--panel)}
+.card img{object-position:78% center}
+.card strong{display:block;margin-top:8px}
+.card span{opacity:.65;font-size:14px}
+.cover{max-width:220px}
+.chapter{display:block;background:var(--panel);margin:10px 0;padding:16px;border-radius:12px}
+.reader{max-width:850px;margin:auto}
+.reader img,iframe{display:block;width:100%;border:0}
+iframe{height:80vh}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;gap:6px}
+.bar select{max-width:52%}
+form,label{display:grid;gap:10px}
+form{max-width:640px;margin:20px auto;gap:20px}
+main{padding-bottom:50px;overflow-wrap:anywhere}
+@media(max-width:600px){header,nav{gap:10px;font-size:14px}.brand{font-size:18px}.hero{padding-top:125px;background-image:linear-gradient(transparent,#101831 78%),url(night.svg);background-position:75% center}.grid{grid-template-columns:1fr 1fr;gap:14px}.row{margin:12px 0}h2{margin:8px 0}.bar button,.bar select{padding:10px}}

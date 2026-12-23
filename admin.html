@@ -1,0 +1,39 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đăng truyện</title><link rel="stylesheet" href="/style.css">
+<main><form><nav><h2>Đăng chương</h2><a href="/" target="_blank">Xem thư viện ↗</a></nav>
+<select id="book"><option value="">＋ Tạo bộ truyện mới</option></select>
+<section id="details"><label>Tên truyện<input id="title" required></label><label>Giới thiệu<textarea id="desc"></textarea></label><label>Ảnh bìa (tùy chọn)<input type="file" accept="image/jpeg,image/png,image/webp" id="cover"></label></section>
+<label>Tên chương<input id="chapter" required placeholder="Chương 1"></label>
+<label>Chọn ảnh JPG, PNG, WebP<input type="file" multiple accept="image/jpeg,image/png,image/webp" id="pages"></label>
+<label>Hoặc chọn thư mục ảnh<input type="file" webkitdirectory multiple id="folder"></label>
+<label>Hoặc dán link một tệp Google Drive công khai (nên dùng PDF)<input type="url" id="drive" placeholder="https://drive.google.com/file/d/…/view"></label>
+<output></output><button class="primary">Lưu trên máy</button><button type="button" id="push">Đẩy các chương đã lưu lên GitHub</button></form></main>
+<script type="module">
+const el=id=>document.getElementById(id), form=document.querySelector('form'), out=document.querySelector('output')
+const books=await fetch('/books.json').then(r=>r.json())
+for(const b of books)el('book').add(new Option(b.name,b.id))
+el('book').onchange=()=>el('title').disabled=el('details').hidden=!!el('book').value
+const encode=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(file)})
+async function send(path,data){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const msg=await r.text()
+ if(!r.ok)throw Error(msg)
+ out.textContent=msg
+}
+async function run(fn){
+ form.querySelectorAll('button').forEach(b=>b.disabled=true)
+ out.textContent='Đang xử lý…'
+ try{await fn()}catch(e){out.textContent=e.message}
+ finally{form.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+form.onsubmit=e=>{e.preventDefault();run(async()=>{
+ const files=[...el('pages').files,...el('folder').files].filter(f=>/\.(png|webp|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}))
+ const cover=el('cover').files[0]
+ if(files.reduce((s,f)=>s+f.size,cover?.size||0)>70000000)throw Error('Chương quá 70 MB. Hãy dùng PDF trên Drive.')
+ const data=Object.fromEntries(['book','title','desc','chapter','drive'].map(k=>[k,el(k).value.trim()]))
+ await send('/save',{...data,cover:cover?await encode(cover):'',pages:await Promise.all(files.map(encode))})
+ if(!data.book)el('book').add(new Option(data.title,(await fetch('/books.json').then(r=>r.json()))[0].id,true,true))
+ el('book').onchange()
+ for(const k of ['chapter','drive','pages','folder','cover'])el(k).value=''
+})}
+el('push').onclick=()=>run(()=>send('/push',{}))
+</script></html>
