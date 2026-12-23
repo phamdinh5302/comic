@@ -148,3 +148,82 @@ body:not(.inside) #vista{height:clamp(380px,41.6vw,940px)}
  .reader .back:before,.reader .back:after{width:12%}
 }
 @media(prefers-reduced-motion:reduce){header,.reader .bar{transition:none}}
+
+/* Chapter chooser and reading preferences */
+header .controls #prefs{padding:0;width:40px;height:40px;border-radius:50%}
+[data-world=orbit] header .controls #prefs{border-radius:0}
+@media(max-width:600px){
+ header .controls #prefs{width:36px;height:36px}
+}
+@media(max-width:390px){
+ header .controls{gap:2px}
+ header .controls button:is(#motion,#theme,#jade,#orbit),header .controls #prefs{width:33px;height:35px}
+ header .brand svg{display:none}
+}
+dialog{background:var(--panel);color:var(--ink);padding:0;border-radius:var(--radius);border:1px solid var(--accent);width:min(92vw,460px);max-height:86dvh;box-shadow:0 18px 90px #06132e65}
+dialog::backdrop{background:#020c1d9c;backdrop-filter:blur(6px)}
+body:has(dialog[open]){overflow:hidden}
+dialog section{padding:20px;display:flex;flex-direction:column;max-height:84dvh}
+.dialogHead,.setting,#choices button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dialogHead{margin-bottom:18px}
+.dialogHead h2{margin:0;font-size:28px}
+.dialogHead .close{width:38px;height:38px;padding:0;font:25px system-ui}
+#filter{width:100%;font-size:16px;cursor:text;flex:none}
+#choices{overflow-y:auto;overscroll-behavior:contain;margin-top:12px;max-height:50dvh}
+#choices button{width:100%;margin:4px 0;min-height:46px;text-align:left}
+#choices button span{font:500 13px system-ui;white-space:nowrap}
+#choices button[aria-current],#seasonList [aria-pressed=true]{color:var(--panel);background:var(--accent)}
+#seasonList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#seasonList button:first-child{grid-column:1/-1}
+.setting{font-weight:650;cursor:pointer}
+#settings p{font-size:14px;margin:5px 0 8px}
+#flow{appearance:none;position:relative;width:48px;height:28px;padding:0;background:var(--muted);border:none;border-radius:30px;clip-path:none}
+#flow:checked{background:var(--accent)}
+#flow:after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--panel)}
+#flow:checked:after{left:24px}
+#pick{min-width:0;min-height:46px;padding:6px 12px;justify-content:space-between;font-size:17px}
+#pick span{flex:1;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+[data-world=jade] #pick{font:700 19px Georgia,serif;color:var(--stamp);border:1px solid var(--rim);border-radius:16px 4px}
+[data-world=orbit] #pick{background:#071529;color:#dcfaff;border-color:#467faf}
+.divider{background:var(--panel);border-block:1px solid var(--line);color:var(--accent);padding:30px 16px;text-align:center;font:700 30px var(--display)}
+@media(max-width:600px){
+ .reader .bar #pick{min-height:42px;font-size:15px;padding:5px;gap:1px}
+ .reader .bar #pick span{text-align:center}
+}
+/* Seasonal landscapes below the panoramic banner. */
+:root{--atlas:url(scenes/jade-seasons.webp);--sx:0%;--sy:0%}
+[data-world=orbit]{--atlas:url(scenes/orbit-seasons.webp)}
+[data-season="1"],[data-season="3"]{--sx:100%}
+[data-season="2"],[data-season="3"]{--sy:100%}
+#ambient:before{background:var(--atlas) var(--sx) var(--sy)/201% 201% no-repeat;opacity:.26;mask-image:none}
+.reading #ambient:before{opacity:.79;mask-image:linear-gradient(90deg,#000 4%,#000a 25%,#0005 50%,#000a 75%,#000 96%)}
+[data-time=night] #ambient:before{filter:brightness(.48) saturate(.85) hue-rotate(12deg)}
+[data-season="0"] #ambient i{background:#ff9db5}
+[data-season="1"] #ambient i{background:#a0e974;box-shadow:0 0 10px #d5ff70}
+[data-season="2"] #ambient i{background:#e76a18}
+[data-season="3"] #ambient i{background:white;border-radius:50%;width:5px;height:5px;box-shadow:0 0 6px #bae6ff}
+.reading .back{background:linear-gradient(90deg,transparent,var(--panel) 32%,var(--panel) 68%,transparent)}
+/* Illumination stays on the edges of the frame. */
+[data-world=jade] .pages:before,[data-world=jade] .pages:after{animation:jadeLight 4s ease-in-out infinite alternate}
+[data-world=jade] .inscription .jade-mark{animation:jadeText 4s ease-in-out infinite alternate}
+@keyframes jadeLight{from{filter:brightness(1);box-shadow:0 0 8px #68fcc055}to{filter:brightness(1.42) saturate(1.45);box-shadow:0 0 22px #4ff3bbce,inset 0 0 10px #bcffdf}}
+@keyframes jadeText{to{text-shadow:0 0 8px #65fac5,0 0 15px #1fb887}}
+[data-world=orbit] .pages:before,[data-world=orbit] .pages:after{background-image:linear-gradient(180deg,transparent 56%,#20bfff88 78%,#aaffff 95%,transparent),var(--rail);background-size:3px 240px,100% auto;background-position:center 0,center top;animation:beam 3s linear infinite}
+[data-world=orbit] .pages:after{animation-direction:reverse}
+@keyframes beam{to{background-position:center 240px,center top}}
+.reader .bar:after{content:"";position:absolute;pointer-events:none;top:4px;left:8%;width:84%;height:2px;background:linear-gradient(90deg,transparent 36%,#a4ffed 50%,transparent 64%);background-size:210% 100%;animation:shine 4.8s linear infinite}
+[data-world=orbit] .reader .bar:after{background-image:linear-gradient(90deg,transparent 40%,#32baff 49%,white 51%,transparent 52%);animation-duration:2.9s}
+.still .pages:before,.still .pages:after,.still .reader .bar:after{animation:none}
+@media(max-width:600px){
+ .reading .back{background:color-mix(in srgb,var(--panel) 78%,transparent)}
+ .reading .bar:before{display:none}
+ .reading #ambient:before{opacity:.6}
+}
+html{scrollbar-gutter:stable}
+dialog{overscroll-behavior:contain}
+#choices button{border-radius:var(--radius)}
+#choices button span{flex-shrink:0}
+@media(max-width:380px){
+ .card article nav .btn{font-size:13px;line-height:1.4;padding:9px}
+ header .controls button:is(#motion,#theme,#jade,#orbit),header .controls #prefs{width:31px}
+}

@@ -1,4 +1,4 @@
-import {atmosphere} from './atmosphere.js?v=8'
+import {atmosphere} from './atmosphere.js?v=9'
 import * as T from './vendor/three.js'
 
 // The artwork stays in CSS, so the landscape also works without WebGL.
@@ -42,7 +42,7 @@ export function create(host){
      if(night<.5)haze+=.42*(fall(p,.683,.19,.46,.021)+fall(p,.798,.33,.65,.017)+fall(p,.783,.31,.64,.01));
      else haze+=.44*(fall(p,.667,.19,.44,.02)+fall(p,.774,.19,.35,.007)+fall(p,.7,.24,.5,.007));
    }
-   gl_FragColor=vec4(mix(vec3(1.),vec3(.66,.89,1.),night),haze+wave*.35);
+   gl_FragColor=vec4(mix(vec3(1.),vec3(.66,.89,1.),night),haze+wave*.14);
  }`
  }))
  air.frustumCulled=false
@@ -140,7 +140,7 @@ function software(canvas){
    ctx.save()
    ctx.translate(-sw*u.offset.value.x,h-sh+sh*u.offset.value.y)
    const night=u.night.value
-   for(let i=0;i<130;i++){
+   for(let i=0;i<45;i++){
      const a=(1+Math.sin(t*1.9+i*4))*.16
      ctx.fillStyle='rgba(225,253,255,'+a+')'
      ctx.fillRect(sw*(.12+.73*((i*.618)%1)+.006*Math.sin(i+t)),sh*((petals.visible?.82:.71)+.115*((i*.43)%1)),sw*.009,1)

@@ -6,13 +6,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let scene, loading=false, paused=reduced.matches||mem.pause==='true'
 function animate(){
  html.classList.toggle('still',paused||document.hidden)
- const bar=el('progress')
- if(bar){
-   const area=main.querySelector('.pages')
-   const top=area.getBoundingClientRect().top
-   const progress=Math.min(1,Math.max(0,(innerHeight-top)/Math.max(1,area.offsetHeight)))
-   bar.style.transform='scaleX('+progress+')'
- }
+ reader?.schedule()
  const play=!paused&&!document.hidden&&!document.body.classList.contains('reading')&&scrollY<el('vista').offsetHeight+100
  if(el('motion').dataset.paused!==String(paused)){el('motion').textContent=paused?'▷':'Ⅱ';el('motion').dataset.paused=paused}
  el('motion').title=paused?'Bật hiệu ứng':'Tạm dừng hiệu ứng'
@@ -20,7 +14,7 @@ function animate(){
  if(scene)scene.run(play)
  else if(play&&!loading){
  loading=true
- import('./scenery.js?v=8').then(({create})=>{
+ import('./scenery.js?v=9').then(({create})=>{
  scene=create(el('land'))
  scene.set(html.dataset.world,html.dataset.time)
  animate()
@@ -61,7 +55,14 @@ document.addEventListener('focusin',e=>{
 appearance()
 const url=b=>'#'+b.id
 const read=b=>url(b)+'/'+Math.min(Number(mem['last'+b.id])||0,b.chapters.length-1)
-const start=b=>mem['last'+b.id]?'Đọc tiếp':'Đọc ngay'
+const start=b=>{
+ if(!mem['last'+b.id])return 'Đọc ngay'
+ try{
+   const r=JSON.parse(mem['place:'+b.id]||'null')
+   if(r&&b.chapters[r.j]?.name===r.name&&r.j===Number(mem['last'+b.id]))return 'Đọc tiếp · Trang '+(r.page+1)
+ }catch{}
+ return 'Đọc tiếp'
+}
 const status=b=>b.chapters.length?b.chapters.length+' chương':'Sắp ra mắt'
 const intro=b=>`<small>◆　${esc(b.genre||'Truyện tranh')}</small><h1>${esc(b.name)}</h1><div class="meta">${b.author?esc(b.author)+'　·　':''}${status(b)}</div><p>${esc(b.desc)}</p>`
 const begin=b=>b.chapters.length?`<a class="btn primary" href="${read(b)}">${start(b)}　→</a>`:''
@@ -90,6 +91,7 @@ main.addEventListener('error',event=>{
  if(!img.matches?.('.pages img'))return
  const button=document.createElement('button')
  button.className='chapter retry'
+ button.dataset.page=img.dataset.page
  button.textContent=img.alt+' chưa tải được · Thử lại'
  button.onclick=()=>{
    const src=img.src
@@ -125,7 +127,177 @@ const pager='<nav id="pager" aria-label="Phân trang"></nav>'
 function card(x){
  return `<section class="card"><a href="${url(x)}"><img loading="lazy" src="${esc(x.cover)}" alt="${esc(x.name)}"></a><article>${intro(x)}<nav>${begin(x)}<a class="btn ${x.chapters.length?'':'primary'}" href="${url(x)}">Xem truyện　→</a></nav></article></section>`
 }
+history.scrollRestoration='manual'
+let reader=null
+const settings=el('settings'),picker=el('picker')
+const seasons=['Xuân','Hạ','Thu','Đông']
+function applySeason(){
+ const season=mem.season||'auto'
+ const current=season==='auto'?Math.floor(((new Date().getMonth()+10)%12)/3):Number(season)
+ html.dataset.season=current
+ el('seasonList').innerHTML=['auto','0','1','2','3'].map((v,i)=>`<button data-season="${v}" aria-pressed="${season===v}">${i?seasons[i-1]:'Tự động · '+seasons[current]}</button>`).join('')
+}
+applySeason()
+el('seasonList').onclick=e=>{
+ if(!e.target.hasAttribute('data-season'))return
+ mem.season=e.target.dataset.season
+ applySeason()
+}
+const continuous=()=>mem.continuous!=='off'
+const flow=el('flow')
+flow.checked=continuous()
+flow.onchange=()=>{
+ mem.continuous=flow.checked?'on':'off'
+ reader?.changeFlow()
+}
+let modalAnchor
+function showDialog(d){
+ modalAnchor={y:scrollY,hash:location.hash}
+ d.showModal()
+}
+el('prefs').onclick=()=>showDialog(settings)
+for(const d of [settings,picker]){
+ d.onclose=()=>{
+   if(modalAnchor?.hash===location.hash){
+     window.scrollTo(0,modalAnchor.y)
+     reveal()
+     reader?.schedule()
+   }
+   modalAnchor=null
+ }
+ d.querySelector('.close').onclick=()=>d.close()
+ d.onclick=e=>{if(e.target===d)d.close()}
+}
+function chooseChapter(b,index){
+ const list=el('choices'),q=el('filter')
+ q.value=''
+ function results(){
+   const term=norm(q.value.trim())
+   list.innerHTML=b.chapters.map((c,j)=>({c,j})).filter(({c,j})=>norm(c.name).includes(term)||String(j+1)===term)
+   .sort((a,z)=>(String(z.j+1)===term)-(String(a.j+1)===term))
+   .map(({c,j})=>`<button data-index="${j}" ${j===index?'aria-current="true"':''}>${esc(c.name)}<span>${j===index?'Đang đọc':'›'}</span></button>`).join('')||'<p>Không tìm thấy chương.</p>'
+   list.scrollTop=0
+ }
+ q.oninput=results
+ q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
+ list.onclick=e=>{
+   const button=e.target.closest('button')
+   if(!button)return
+   picker.close()
+   const j=Number(button.dataset.index)
+   if(j!==index)location.hash=b.id+'/'+j
+ }
+ results()
+ showDialog(picker)
+ list.querySelector('[aria-current]')?.scrollIntoView({block:'center'})
+}
+function mountReader(b,initial){
+ const id=b.id,key='place:'+id,chapters=b.chapters
+ let saved
+ try{saved=JSON.parse(mem[key]||'null')}catch{}
+ let active=-1,last=initial,frame=0,timer=0,ready=false,record=null
+ main.innerHTML=`<div class="reader"><a class="back">‹　${esc(b.name)}</a>
+ <div class="bar"><div class="inscription" aria-hidden="true"><span class="jade-mark">Ngọc giản</span><span class="orbit-mark"></span></div>
+ <a class="btn" id="previous"></a><button id="pick" aria-haspopup="dialog"><span></span>⌄</button><a class="btn primary" id="next"></a><div id="progress"></div></div>
+ <div class="pages"></div><div class="row foot"></div></div>`
+ const pages=main.querySelector('.pages'),foot=main.querySelector('.foot')
+ el('pick').onclick=()=>chooseChapter(b,active)
+ const toc=j=>'#'+id+'?p='+(Math.floor(j/perChapter)+1)
+ const link=j=>'#'+id+'/'+j
+ function footer(){
+   foot.innerHTML=`<a class="btn" href="${toc(last)}">Mục lục</a>`+(last+1<chapters.length?`<a class="btn primary" href="${link(last+1)}">Chương tiếp →</a>`:'<span>Hết chương mới nhất</span>')
+ }
+ function append(j){
+   last=j
+   const chapter=chapters[j]
+   const section=document.createElement('section')
+   section.dataset.chapter=j
+   section.innerHTML=(pages.childElementCount?`<div class="divider">${esc(chapter.name)}</div>`:'')+chapterImages(chapter)
+   pages.append(section)
+   footer()
+ }
+ function activate(j){
+   if(active===j)return
+   active=j
+   mem['last'+id]=j
+   if(location.hash!==link(j))history.replaceState(null,'',link(j))
+   main.querySelector('.back').href=toc(j)
+   main.querySelector('.orbit-mark').textContent='READER  /  '+String(j+1).padStart(2,'0')
+   el('pick').querySelector('span').textContent=chapters[j].name
+   el('pick').setAttribute('aria-label','Chọn chương · '+chapters[j].name)
+   el('previous').href=j?link(j-1):toc(j)
+   el('previous').textContent=j?'← Trước':'Mục lục'
+   el('next').href=j+1<chapters.length?link(j+1):toc(j)
+   el('next').textContent=j+1<chapters.length?'Sau →':'Mục lục'
+ }
+ function flush(){
+   clearTimeout(timer)
+   if(record)mem[key]=JSON.stringify(record)
+ }
+ function update(){
+   if(settings.open||picker.open||!ready||!pages.isConnected||location.hash!==link(active))return
+   const line=innerHeight*.42
+   let section=pages.firstElementChild
+   while(section.nextElementSibling&&section.nextElementSibling.getBoundingClientRect().top<=line)section=section.nextElementSibling
+   const j=Number(section.dataset.chapter)
+   activate(j)
+   const rect=section.getBoundingClientRect()
+   el('progress').style.transform='scaleX('+Math.max(0,Math.min(1,(innerHeight-rect.top)/rect.height))+')'
+   const nodes=section.querySelectorAll('[data-page]')
+   if(nodes.length){
+     let lo=0,hi=nodes.length-1
+     while(lo<hi){
+       const mid=(lo+hi)>>1
+       if(nodes[mid].getBoundingClientRect().bottom<line)lo=mid+1
+       else hi=mid
+     }
+     const pos=nodes[lo].getBoundingClientRect()
+     record={j,page:lo,ratio:(line-pos.top)/Math.max(1,pos.height),top:scrollY<4,hidden:html.classList.contains('scroll-down'),name:chapters[j].name}
+     clearTimeout(timer);timer=setTimeout(flush,140)
+   }
+   if(continuous()&&last+1<chapters.length&&pages.getBoundingClientRect().bottom<innerHeight+Math.min(800,innerHeight*.8)){
+     append(last+1)
+     schedule()
+   }
+ }
+ function schedule(){
+   if(frame||!ready)return
+   frame=requestAnimationFrame(()=>{frame=0;update()})
+ }
+ function changeFlow(){
+   if(!continuous()){
+     while(last>active){pages.lastElementChild.remove();last--}
+     footer()
+   }
+   schedule()
+ }
+ append(initial)
+ activate(initial)
+ const observer=new ResizeObserver(schedule)
+ observer.observe(pages)
+ function restore(){
+   const target=saved?.j===initial&&saved.name===chapters[initial].name&&!saved.top?pages.querySelector('[data-page="'+saved.page+'"]'):null
+   if(target){
+     const r=target.getBoundingClientRect()
+     window.scrollTo(0,Math.max(0,scrollY+r.top+r.height*saved.ratio-innerHeight*.42))
+     anchor=scrollY
+     html.classList.toggle('scroll-down',!!saved.hidden)
+   }
+   ready=true
+   update()
+ }
+ return {restore,schedule,changeFlow,flush,stop(){
+   ready=false;observer.disconnect();cancelAnimationFrame(frame);flush()
+ }}
+}
+window.addEventListener('pagehide',()=>reader?.flush())
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reader?.flush()})
+
 function render(){
+ reader?.stop()
+ reader=null
+ if(picker.open)picker.close()
+ if(settings.open)settings.close()
  const [route,query]=location.hash.slice(1).split('?')
  const params=new URLSearchParams(query)
  const [id,n]=route.split('/'), b=books.find(x=>x.id===id)
@@ -156,16 +328,12 @@ function render(){
  paginate(b.chapters,perChapter,params.get('p'),(x,j)=>`<a class="chapter" href="#${id}/${j}"><strong>${esc(x.name)}</strong><span>${mem['last'+id]===String(j)?'Đang đọc　':''}${x.drive?'':(x.drivePages||x.pages).length+' trang'}　›</span></a>`,el('chapters'))
  if(!b.chapters.length)el('chapters').textContent='Chương đầu tiên sẽ được cập nhật tại đây.'
  }else{
- mem['last'+id]=i
- const toc='#'+id+'?p='+(1+Math.floor(i/perChapter))
- const next=i+1<b.chapters.length?`<a class="btn primary" href="#${id}/${i+1}">Sau →</a>`:`<a class="btn" href="${toc}">Mục lục</a>`
- const prev=i?`<a class="btn" href="#${id}/${i-1}">← Trước</a>`:`<a class="btn" href="${toc}">Mục lục</a>`
- main.innerHTML=`<div class="reader"><a class="back" href="${toc}">‹　${esc(b.name)}</a><div class="bar"><div class="inscription" aria-hidden="true"><span class="jade-mark">Ngọc giản</span><span class="orbit-mark">READER &nbsp; / &nbsp; ${String(i+1).padStart(2,'0')}</span></div>${prev}<select aria-label="Chọn chương">${b.chapters.map((x,j)=>`<option ${i===j?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${next}<div id="progress"></div></div><div class="pages">${chapterImages(c)}</div><div class="row foot">${prev}${next}</div></div>`
- main.querySelector('select').onchange=e=>location.hash=id+'/'+e.target.selectedIndex
+ reader=mountReader(b,i)
  }
  if(params.has('p')&&el('listStart'))el('listStart').scrollIntoView()
  else window.scrollTo(0,0)
  reveal()
+ reader?.restore()
  animate()
 }
 window.onhashchange=render
