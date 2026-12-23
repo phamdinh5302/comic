@@ -6,14 +6,15 @@ root.dataset.world=localStorage.world==='orbit'?'orbit':'jade'
 root.dataset.time=localStorage.timeOfDay||(localStorage.theme==='dark'?'night':'day')
 </script>
 <link rel="stylesheet" href="reader.css"><link rel="stylesheet" href="themes.css">
-<header><div class="wrap">
+<link rel="stylesheet" href="layout.css?v=7">
+<div id="ambient" aria-hidden="true"></div><header><div class="wrap">
 <a href="#" class="brand"><svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="21" cy="21" r="19"/><path d="M3 26 14 14l8 10 6-7 11 10M6 30q8-4 15 1 7-5 15-1M21 31v5"/><circle cx="24" cy="10" r="3" fill="currentColor" stroke="none"/></svg>Kệ Truyện</a>
 <nav><a href="#" id="library">Thư viện</a><a href="#saved" id="saved">Đã lưu</a></nav>
 <div class="controls"><div class="switch" role="group" aria-label="Phong cảnh">
-<button id="jade"><svg viewBox="0 0 24 24"><path d="M1 19 10 4l6 10 3-5 4 10ZM7 9l3 2 3-2"/></svg>Tu tiên</button>
-<button id="orbit"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg>Tương lai</button></div>
+<button id="jade" aria-label="Tu tiên" title="Tu tiên"><svg viewBox="0 0 24 24"><path d="M1 19 10 4l6 10 3-5 4 10ZM7 9l3 2 3-2"/></svg></button>
+<button id="orbit" aria-label="Tương lai" title="Tương lai"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg></button></div>
 <button id="theme"><svg viewBox="0 0 24 24" class="moon"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
-</div></div></header>
+<button id="motion" aria-label="Tạm dừng hiệu ứng">Ⅱ</button></div></div></header>
 <div id="vista"><div id="land" aria-hidden="true"></div><div class="wrap"><div class="heading"><small>THƯ VIỆN TRUYỆN TRANH</small><div id="realm"></div><div class="flourish">✧</div></div></div>
-<button id="motion" aria-label="Tạm dừng hiệu ứng">Ⅱ</button></div>
-<main class="wrap"></main><script type="module" src="app.js?v=6"></script></html>
+</div>
+<main class="wrap"></main><script type="module" src="app.js?v=7"></script></html>

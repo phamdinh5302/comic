@@ -69,12 +69,7 @@ def save(data):
             for filename, fid in files:
                 by_name.setdefault(filename, fid)
             names = list(by_name)
-            u = urlsplit(data['drive'])
-            key = parse_qs(u.query).get('resourcekey',[''])[0]
-            folder = 'https://drive.google.com/drive/folders/'+u.path.rstrip('/').split('/')[-1]
-            if key and re.fullmatch('[A-Za-z0-9_-]+',key):
-                folder += '?resourcekey='+key
-            chapter.update(folder=folder, drivePages=list(by_name.values()))
+            chapter['drivePages'] = list(by_name.values())
         elif data['drive']:
             u = urlsplit(data['drive'])
             params = parse_qs(u.query)

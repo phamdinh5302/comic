@@ -31,7 +31,7 @@ class FolderTest(unittest.TestCase):
         self.assertIn('1.webp → 2.PNG → 10.jpg', admin.save(self.data))
         c = json.loads(self.catalog.read_text())[0]['chapters'][0]
         self.assertEqual(c['drivePages'], ['examplefile2','examplefile1','examplefile0'])
-        self.assertEqual(c['folder'], 'https://drive.google.com/drive/folders/example12345')
+        self.assertNotIn('folder', c)
         self.assertNotIn('pages', c)
         self.assertFalse((self.root/'images').exists())
 
