@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="360" viewBox="0 0 24 360">
+<g id="veins" fill="none" stroke="white" stroke-width="3.6" stroke-linejoin="round">
+    <path d="M4 55V305M20 55V305M12 67V161L3 180L12 199L21 180L12 161M12 199V293"/>
+    <path d="M3 17v21l9 9 9-9V17l-9 9zM3 18l9-6 9 6M7 27l5 5 5-5v9l-5 5-5-5z
+             M21 343v-21l-9-9-9 9v21l9-9zM21 342l-9 6-9-6M17 333l-5-5-5 5v-9l5-5 5 5z"/>
+  </g>
+<path d="M12 169l5 11-5 11-5-11Z" fill="white"/>
+</svg>

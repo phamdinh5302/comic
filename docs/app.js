@@ -211,7 +211,8 @@ function mountReader(b,initial){
  main.innerHTML=`<div class="reader"><a class="back">‹　${esc(b.name)}</a>
  <div class="bar"><div class="inscription" aria-hidden="true"><span class="jade-mark">Ngọc giản</span><span class="orbit-mark"></span></div>
  <a class="btn" id="previous"></a><button id="pick" aria-haspopup="dialog"><span></span>⌄</button><a class="btn primary" id="next"></a><div id="progress"></div></div>
- <div class="pages"></div><div class="row foot"></div></div>`
+ <div class="folio"><div class="pages"></div>
+ <div class="rails" aria-hidden="true"><div><i></i></div><div><i></i></div></div></div><div class="row foot"></div></div>`
  const pages=main.querySelector('.pages'),foot=main.querySelector('.foot')
  el('pick').onclick=()=>chooseChapter(b,active)
  const toc=j=>'#'+id+'?p='+(Math.floor(j/perChapter)+1)
