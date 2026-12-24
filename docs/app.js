@@ -1,3 +1,4 @@
+import {dressBanner} from "./seasons.js"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const books=await fetch('books.json',{cache:'no-store'}).then(r=>r.json())
@@ -28,6 +29,7 @@ function appearance(){
  el('theme').title=time==='day'?'Chuyển sang đêm':'Chuyển sang ngày'
  el('theme').setAttribute('aria-label',el('theme').title)
  scene?.set(world,time)
+ if(html.dataset.season)dressBanner(Number(html.dataset.season),world)
 }
 for(const w of ['jade','orbit'])el(w).onclick=()=>{mem.world=html.dataset.world=w;appearance()}
 el('theme').onclick=()=>{mem.timeOfDay=html.dataset.time=html.dataset.time==='day'?'night':'day';appearance()}
@@ -135,6 +137,7 @@ function applySeason(){
  const season=mem.season||'auto'
  const current=season==='auto'?Math.floor(((new Date().getMonth()+10)%12)/3):Number(season)
  html.dataset.season=current
+ dressBanner(current,html.dataset.world)
  el('seasonList').innerHTML=['auto','0','1','2','3'].map((v,i)=>`<button data-season="${v}" aria-pressed="${season===v}">${i?seasons[i-1]:'Tự động · '+seasons[current]}</button>`).join('')
 }
 applySeason()

@@ -227,3 +227,51 @@ dialog{overscroll-behavior:contain}
  .card article nav .btn{font-size:13px;line-height:1.4;padding:9px}
  header .controls button:is(#motion,#theme,#jade,#orbit),header .controls #prefs{width:31px}
 }
+
+/* One continuous backdrop, with a feathered edge on the panoramic layer. */
+:root{--room:url(scenes/temple.webp);--light:1}
+[data-world=orbit]{--room:url(scenes/bridge.webp)}
+[data-time=night]{--light:.61}
+[data-season="0"]{--tone:hue-rotate(-14deg) saturate(1.1);--glow:#ffb6cd;--wash:#ffa6cb44}
+[data-season="1"]{--tone:hue-rotate(12deg) saturate(1.25);--glow:#b4ef68;--wash:#47ffee27}
+[data-season="2"]{--tone:sepia(.36) saturate(1.36);--glow:#ff9d37;--wash:#ff872e4a}
+[data-season="3"]{--tone:saturate(.56) brightness(1.07);--glow:#fff;--wash:#8fcfff56}
+[data-world=orbit][data-season="0"]{--tone:hue-rotate(43deg);--glow:#ff9aff;--wash:#db6bfa38}
+[data-world=orbit][data-season="1"]{--tone:hue-rotate(-18deg) saturate(1.25);--glow:#55fff2}
+[data-world=orbit][data-season="2"]{--tone:sepia(.55) saturate(1.5);--glow:#ffb74f}
+[data-world=orbit][data-season="3"]{--tone:saturate(1.12);--glow:#a4deff}
+html #ambient:before,html .reading #ambient:before{
+ background:var(--room) center/cover no-repeat;mask-image:none;opacity:1;filter:var(--tone) brightness(var(--light))
+}
+body:not(.reading) #ambient:before{mask-image:linear-gradient(90deg,#000b, #0004 30%,#0004 70%,#000b)}
+body.reading #ambient:before{opacity:.89}
+#ambient:after{opacity:.24}
+[data-world=orbit] #ambient:after{opacity:.3}
+#vista{mask-image:linear-gradient(black 72%,#000f 78%,#000c 85%,#0006 93%,transparent 100%)}
+#vista:after{background:linear-gradient(165deg,var(--wash),transparent 62%),radial-gradient(ellipse at 55% 92%,var(--wash),transparent 48%)}
+#land{filter:var(--tone)}
+#weather,#weather svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#weather{z-index:0;container-type:size}
+#weather i{position:absolute;top:-4%;width:var(--s);height:var(--s);background:var(--glow);border-radius:80% 12%;animation:floatSeason var(--d) linear infinite;opacity:.9}
+[data-season="3"] #weather i,[data-world=orbit] #weather i{border-radius:50%;box-shadow:0 0 6px var(--glow)}
+[data-world=orbit] #weather i{width:3px;height:3px;animation-direction:reverse}
+[data-world=orbit] #weather{background:radial-gradient(ellipse 65% 48% at 29% 0,var(--wash),transparent)}
+.arc{stroke-dasharray:3 9 65 280;animation:travel 11s linear infinite;filter:drop-shadow(0 0 3px var(--glow))}
+@keyframes travel{to{stroke-dashoffset:-714}}
+@keyframes floatSeason{to{transform:translate(var(--drift),110cqh) rotate(370deg)}}
+.still #weather i{display:none}
+.still .arc{animation:none}
+#listStart{background:var(--panel);border-radius:var(--radius);padding:10px 18px;margin:14px 0;box-shadow:0 4px 20px #001b361a}
+#listStart h2{margin:6px 0}
+.reading .back{background:linear-gradient(90deg,transparent,var(--panel) 22%,var(--panel) 78%,transparent)}
+#seasonList button:not(:first-child){min-height:70px;color:white;text-shadow:0 1px 5px black;background-image:linear-gradient(#0002,#0009),var(--atlas);background-size:100% 100%,202% 202%;background-position:center,var(--preview);border:2px solid transparent}
+#seasonList button:not(:first-child)[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px white}
+#seasonList button:nth-child(2){--preview:left top}
+#seasonList button:nth-child(3){--preview:right top}
+#seasonList button:nth-child(4){--preview:left bottom}
+#seasonList button:nth-child(5){--preview:right bottom}
+@media(max-width:700px){
+ #weather svg{width:155%;left:-4%}
+ #listStart{padding:10px 12px}
+ .reading .back{background:color-mix(in srgb,var(--panel) 86%,transparent)}
+}
