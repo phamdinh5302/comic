@@ -1,5 +1,5 @@
 import {cloud} from "./cloud.js?v=17"
-import {dressBanner} from "./seasons.js?v=11"
+import {dressBanner} from "./seasons.js?v=19"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const jsonFile=async path=>{
@@ -20,18 +20,16 @@ function animate(){
  if(el('motion').dataset.paused!==String(paused)){el('motion').textContent=paused?'▷':'Ⅱ';el('motion').dataset.paused=paused}
  el('motion').title=paused?'Bật hiệu ứng':'Tạm dừng hiệu ứng'
  el('motion').setAttribute('aria-label',el('motion').title)
- if(scene)scene.run(play&&innerWidth>=900)
- else if(play&&!loading&&innerWidth>=900&&!navigator.connection?.saveData){
- const probe=document.createElement('canvas').getContext('webgl2')
- if(!probe){loading=true;return}
- probe.getExtension('WEBGL_lose_context')?.loseContext()
- loading=true
- import('./scenery.js?v=11').then(({create})=>{
- scene=create(el('land'))
- scene.set(html.dataset.world,html.dataset.time)
- animate()
- }).catch(()=>{console.warn('Không thể bật hiệu ứng phong cảnh')})
+ if(scene)scene.run(play)
+ else if(play&&!loading){
+  loading=true
+  import('./atmosphere.js?v=19').then(({create})=>{
+   scene=create(el('land'))
+   scene.set(html.dataset.world,html.dataset.time)
+   animate()
+  }).catch(()=>{loading=false})
  }
+
 }
 function appearance(){
  const {world,time}=html.dataset
@@ -174,17 +172,32 @@ function paginate(items,limit,requested,draw,container){
  }
 }
 const pager='<nav id="pager" aria-label="Phân trang"></nav>'
+main.addEventListener('load',e=>{
+ const img=e.target
+ if(!img.matches?.('.jacket img'))return
+ const ratio=img.naturalWidth/img.naturalHeight
+ if(ratio>1.5||img.src.endsWith('/mountains.svg')){
+   img.hidden=true
+   img.parentElement.classList.add('missing')
+ }else if(Math.abs(ratio-2/3)>.02){
+   img.parentElement.style.setProperty('--backfill','url("'+img.src.replaceAll('"','%22')+'")')
+ }
+},true)
 function card(x){
  const count=x.count??x.chapters.length
 
  return `<a class="book-tile" href="${url(x)}">
- <div class="jacket"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt=""></div>
+ <div class="jacket" data-label="${esc(x.name)}" style="--place:${20+[...x.id].reduce((n,l)=>n+l.charCodeAt(0),0)%70}%"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt=""></div>
  <strong>${esc(x.name)}</strong>
  <small>${count?count+' chương':'Sắp ra mắt'} · ${esc(genreNames(x)[0])}</small>
  <small class="stats"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>${number.format(views(x))}</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21L3 12C-3 3 8 0 12 6C16 0 27 3 21 12Z"/></svg>${number.format(likes(x))}</span>${cloud.total(x.id).rating?'★ '+cloud.total(x.id).rating:''}</small></a>`
 }
 main.addEventListener('error',e=>{
- if(e.target.matches?.('.book-tile img,.detail .cover')&&!e.target.src.endsWith('/mountains.svg'))e.target.src='mountains.svg'
+ const img=e.target
+ if(img.matches?.('.jacket img')){
+   img.parentElement.classList.add('missing')
+   img.hidden=true
+ }else if(img.matches?.('.detail .cover')&&!img.src.endsWith('/mountains.svg'))img.src='mountains.svg'
 },true)
 history.scrollRestoration='manual'
 let reader=null
@@ -259,7 +272,17 @@ function findBooks(){
 }
 el('findBook').onsubmit=e=>{e.preventDefault();findBooks();searchMode(false)}
 input.oninput=()=>{if(main.querySelector('.grid'))findBooks()}
+let hoverTimer
+filter.addEventListener('pointerenter',e=>{
+ if(e.pointerType!=='mouse'||!matchMedia('(hover:hover)').matches)return
+ hoverTimer=setTimeout(()=>{
+   if(filter.matches(':hover')&&!document.querySelector('dialog[open]'))filter.click()
+ },180)
+})
+filter.addEventListener('pointerleave',()=>clearTimeout(hoverTimer))
 filter.onclick=()=>{
+ clearTimeout(hoverTimer)
+ if(genreModal.open)return
  const box=el('genreList'),query=el('genreFilter')
  query.value=''
  query.oninput=()=>{

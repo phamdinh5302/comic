@@ -25,62 +25,17 @@ function cloudBank(night){
  return cloud
 }
 
-// Precompute longitude, latitude, limb shading and the foreground occlusion mask.
-// Only the longitude changes each frame. The projected sphere keeps a fixed light source.
-function gasGiant(night){
- const size=320,disc=surface(size,size),ctx=disc.getContext('2d')
- const pixels=ctx.createImageData(size,size),data=pixels.data
- const ids=[],uv=[],weights=[]
- const cx=night?568:640,cy=night?65:111,r=night?91:149
- const tilt=-.27,cs=Math.cos(tilt),sn=Math.sin(tilt)
- const map=new Float32Array(512*256)
- for(let y=0;y<256;y++)for(let x=0;x<512;x++){
-   const lon=x*tau/512
-   const lat=y+7*Math.sin(lon*3+y*.095)+4*Math.cos(lon*8-y*.18)+1.4*Math.sin(lon*13+y*.46)
-   map[y*512+x]=.51+.2*Math.cos(lat*.25)+.16*Math.sin(lat*.61+lon*4)+.09*Math.sin(lat*1.67)+.04*Math.sin(lon*34+lat*3)
- }
- for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-   const x=(i+.5)*2/size-1,y=(j+.5)*2/size-1,d=x*x+y*y
-   if(d>=1)continue
-   const X=cx+x*r,Y=cy+y*r
-   const ring=night?97-(X-480)*.29:104-(X-490)*.3
-   const lower=night?Math.max(0,Math.min(.36,(Y-ring-9)/35,(142-Y)/65)):0
-   const opacity=Math.min(1,(1-d)*8,Math.max(lower,(ring-Y-6)/8),((night?647:682)-X)/24)
-   if(opacity<=0)continue
-   const z=Math.sqrt(1-d),a=x*cs+y*sn,b=y*cs-x*sn
-   const k=(j*size+i)*4
-   ids.push(k)
-   uv.push(Math.floor((Math.atan2(a,z)/tau+.5)*512),Math.floor((Math.asin(b)/Math.PI+.5)*255))
-   weights.push(.55+.45*Math.max(0,z*.6-x*.72-y*.2))
-   data[k+3]=Math.round(185*opacity)
- }
- return (c,t)=>{
-   const shift=Math.floor(t*17)
-   for(let i=0;i<ids.length;i++){
-     const k=ids[i],lon=(uv[2*i]+shift)&511
-     const light=map[uv[2*i+1]*512+lon]*weights[i]
-     data[k]=(night?30:64)+light*(night?174:195)
-     data[k+1]=(night?40:147)+light*(night?121:123)
-     data[k+2]=(night?111:200)+light*(night?160:70)
-   }
-   ctx.putImageData(pixels,0,0)
-   c.drawImage(disc,cx-r,cy-r,r*2,r*2)
- }
-}
-
-// Wave crests advance toward the viewer. Match the shoreline and rock silhouettes
-// of each panorama; keep the factory image behind the transparent water surface.
 function lake(c,t,jade,night){
- const horizon=jade?271:230
+ const season=Number(document.documentElement.dataset.season)
+ const horizon=(jade?[264,265,290,298]:[253,254,259,267])[season]
  const depth=333-horizon
  c.save()
  c.beginPath()
  if(jade){
-   c.moveTo(86,horizon);c.lineTo(657,horizon);c.lineTo(720,294)
-   c.lineTo(681,325);c.lineTo(650,333);c.lineTo(189,333);c.lineTo(122,306)
+   const left=[15,175,190,140][season],right=[600,790,460,528][season]
+   c.rect(left,horizon,right-left,depth)
  }else{
-   c.moveTo(0,horizon);c.lineTo(485,horizon);c.lineTo(627,249)
-   c.lineTo(530,312);c.lineTo(336,333);c.lineTo(0,333)
+   c.rect(75,horizon,610,depth)
  }
  c.closePath();c.clip()
  const shadow=night?'#041333':jade?'#075c56':'#0656ac'
@@ -129,7 +84,7 @@ function lake(c,t,jade,night){
 export function atmosphere(host){
  const layer=surface(1,1),c=layer.getContext('2d')
  host.prepend(layer)
- const clouds=[cloudBank(false),cloudBank(true)],planets=[]
+ const clouds=[cloudBank(false),cloudBank(true)]
  const stars=Array.from({length:155},()=>[Math.random()*800,Math.random()*145,Math.random()])
  function space(t,n){
    for(const [x,y,s] of stars){
@@ -142,8 +97,7 @@ export function atmosphere(host){
      if(s>.88){c.fillRect(x-3*r,y-.32,6*r,.64);c.fillRect(x-.32,y-4*r,.64,8*r)}
    }
    c.globalAlpha=1
-   planets[n]??=gasGiant(n)
-   planets[n](c,t)
+   fleet(c,t,n)
    for(let i=0;i<2;i++){
      const k=((t+i*3.9)%7.8)/1.55
      if(k>1)continue
@@ -159,15 +113,20 @@ export function atmosphere(host){
  function mountains(t,n){
    for(let i=0;i<7;i++){
      const x=((i*191+t*(10+4*(i%3)))%1210)-390
-     const y=120+(i%4)*27+Math.sin(t*.7+i)*6
-     c.globalAlpha=.45+.12*(i%3)
+     const y=60+(i%4)*43+Math.sin(t*.7+i)*6
+     c.globalAlpha=(n?.23:.43)+.1*(i%3)
      c.drawImage(clouds[n],x,y,290+i*16,47+10*(i%3))
    }
    c.globalAlpha=1
    // Start at the lip, bend outwards, then descend along the rock face.
-   const falls=n?
-     [[540,174,265,4,531],[561,167,252,2,559],[624,216,268,2,619],[710,184,215,2,707],[689,133,161,2,684],[444,69,102,1,444]]:
-     [[550,188,268,3,543],[561,185,261,2,555],[646,115,224,5,639],[634,119,234,3,625],[532,42,87,1,532],[560,42,74,1,560]]
+   const season=Number(document.documentElement.dataset.season)
+   const falls=[
+    [[462,99,158,2,460],[718,145,190,3,717]],
+    [[551,107,167,9,546],[595,102,165,6,590],[641,96,158,5,639],[463,180,213,4,458],[515,179,223,5,510],[580,230,270,4,579],[695,200,254,4,695]],
+    [[487,205,286,4,466],[556,238,269,3,547]],
+    [[576,202,260,3,568],[658,205,250,2,652]]
+   ][season]
+   cranes(c,t,n)
    for(const [lip,a,b,w,x] of falls){
      for(let j=0;j<22;j++){
        const f=(j*.618+t*(.78+.11*(j%4)))%1
@@ -177,7 +136,7 @@ export function atmosphere(host){
        stream.addColorStop(0,'#ffffff00')
        stream.addColorStop(.56,n?'#c4edff9c':'#ffffffad')
        stream.addColorStop(1,'#ffffff00')
-       c.globalAlpha=.78*Math.sin(f*Math.PI)
+       c.globalAlpha=.52*Math.sin(f*Math.PI)
        c.fillStyle=stream
        c.fillRect(X,Y,1.4,len)
      }
@@ -208,12 +167,94 @@ export function atmosphere(host){
    draw(t,u){
      const w=layer.width,h=layer.height,sw=w/u.scale.value.x,sh=h/u.scale.value.y
      c.clearRect(0,0,w,h);c.save()
-     c.translate(-sw*u.offset.value.x,h-sh+sh*u.offset.value.y)
+     c.translate(-sw*u.offset.value.x,(h-sh)/2)
      c.scale(sw/800,sh/333)
      lake(c,t,u.jade.value,u.night.value)
      if(u.jade.value)mountains(t,u.night.value)
      else space(t,u.night.value)
      c.restore()
    }
+ }
+}
+
+function cranes(c,t,night){
+ c.save()
+ for(let i=0;i<6;i++){
+  const u=((t*35+674-i*20)%976)/976
+  const x=u*976-80,y=48+Math.sin(u*7)*23+i*5+Math.cos(i*4+t)*4
+  const flap=Math.sin(t*5.9+i*2.4),span=7+Math.cos(i)*2
+  c.save()
+  c.translate(x,y)
+  c.rotate(.12*Math.cos(u*7))
+  c.fillStyle=night?'#cadbf5':'#21323c'
+  c.beginPath()
+  c.moveTo(-span,flap*span)
+  c.quadraticCurveTo(-4,-4+flap*3,0,0)
+  c.quadraticCurveTo(4,-5+flap*4,span,flap*span*.83)
+  c.quadraticCurveTo(3,-2+flap*3,.5,1.8)
+  c.quadraticCurveTo(-4,-1+flap*2,-span,flap*span)
+  c.fill()
+  c.beginPath();c.ellipse(1,1,2.7,.7,-.16,0,tau);c.fill()
+  c.restore()
+ }
+ c.restore()
+}
+
+const hull=new Path2D('M-26 -9L-9 -4L19 -1L28 2L-7 6L-18 4Z')
+const deck=new Path2D('M-26 -9L-9 -4L17 -1L27 2L-12 1Z')
+const fin=new Path2D('M-6 0L-21 8L8 3Z')
+function fleet(c,t,n){
+ for(let i=0;i<3;i++){
+  const u=(t*(.065+i*.019)+.27+i*.31)%1
+  const x=1060*u-110,y=43+i*40-20*u+9*Math.sin(u*6+i)
+  c.save();c.translate(x,y);c.scale(.46+i*.32,.46+i*.32)
+  c.rotate(-.055+Math.cos(u*6+i)*.054)
+  const trail=c.createLinearGradient(-116,0,-16,0)
+  trail.addColorStop(0,'#009fff00');trail.addColorStop(.7,'#22caff9e');trail.addColorStop(1,'#d9ffff')
+  c.fillStyle=trail
+  c.beginPath();c.moveTo(-120,4);c.lineTo(-14,-1);c.lineTo(-14,4);c.fill()
+  c.fillStyle='#122746';c.fill(hull)
+  c.fillStyle='#d2ecff';c.fill(deck)
+  c.fillStyle='#668bb2';c.fill(fin)
+  c.fillStyle='#005ca1';c.fillRect(6,-1,11,1.5)
+  c.fillStyle='#9cffff';c.fillRect(-17,2,12,1)
+  const g=c.createRadialGradient(-17,2,0,-17,2,11+Math.sin(t*7))
+  g.addColorStop(0,'white');g.addColorStop(.2,'#5dfbff');g.addColorStop(1,'#107dff00')
+  c.fillStyle=g;c.fillRect(-30,-11,26,26)
+  c.restore()
+ }
+}
+
+export function create(host){
+ const fx=atmosphere(host)
+ const u={scale:{value:{}},offset:{value:{}},jade:{},night:{}}
+ let running=false,last=0,id,t=0
+ function resize(){
+  const w=host.clientWidth,h=host.clientHeight
+  if(!w||!h)return
+  const ratio=u.jade.value&&document.documentElement.dataset.season==='3'?4.04:2.525
+  const x=Math.min(1,w/h/ratio),y=Math.min(1,ratio*h/w)
+  u.scale.value={x,y}
+  u.offset.value.x=(1-x)*(u.jade.value?.81:.74)
+  const k=Math.min(1.5,devicePixelRatio,1220/w,610/h)
+  fx.resize(Math.round(w*k),Math.round(h*k))
+ }
+ new ResizeObserver(resize).observe(host)
+ new MutationObserver(resize).observe(document.documentElement,{attributes:true,attributeFilter:['data-season']})
+ function frame(now){
+  if(!running)return
+  id=requestAnimationFrame(frame)
+  if(now-last<32)return
+  t+=Math.min(.085,(now-last)/1000);last=now
+  fx.draw(t,u)
+ }
+ return {
+  set(world,time){u.jade.value=+(world==='jade');u.night.value=+(time==='night');resize()},
+  run(play){
+   if(running===play)return
+   running=play;fx.hide(!play)
+   if(play){last=performance.now();id=requestAnimationFrame(frame)}
+   else cancelAnimationFrame(id)
+  }
  }
 }

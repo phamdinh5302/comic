@@ -1,32 +1,61 @@
-/* lora-vietnamese-wght-normal */
+/* be-vietnam-pro-vietnamese-500-normal */
 @font-face {
-  font-family: 'Lora Variable';
+  font-family: 'Be Vietnam Pro';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 700;
-  src: url(fonts/lora-vietnamese-wght-normal.woff2) format('woff2-variations');
+  font-weight: 500;
+  src: url(fonts/be-vietnam-pro-vietnamese-500-normal.woff2) format('woff2');
   unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
 }
 
-/* lora-latin-ext-wght-normal */
+/* be-vietnam-pro-latin-ext-500-normal */
 @font-face {
-  font-family: 'Lora Variable';
+  font-family: 'Be Vietnam Pro';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 700;
-  src: url(fonts/lora-latin-ext-wght-normal.woff2) format('woff2-variations');
+  font-weight: 500;
+  src: url(fonts/be-vietnam-pro-latin-ext-500-normal.woff2) format('woff2');
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
-/* lora-latin-wght-normal */
+/* be-vietnam-pro-latin-500-normal */
 @font-face {
-  font-family: 'Lora Variable';
+  font-family: 'Be Vietnam Pro';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 700;
-  src: url(fonts/lora-latin-wght-normal.woff2) format('woff2-variations');
+  font-weight: 500;
+  src: url(fonts/be-vietnam-pro-latin-500-normal.woff2) format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}html[data-world=jade]{--face:'Lora Variable',Georgia,serif;--ornament:url(auspice.svg);--trim:var(--gold)}
+}/* be-vietnam-pro-vietnamese-700-normal */
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(fonts/be-vietnam-pro-vietnamese-700-normal.woff2) format('woff2');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+/* be-vietnam-pro-latin-ext-700-normal */
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(fonts/be-vietnam-pro-latin-ext-700-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* be-vietnam-pro-latin-700-normal */
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(fonts/be-vietnam-pro-latin-700-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+html[data-world=jade]{--face:'Be Vietnam Pro',sans-serif;--ornament:url(auspice.svg);--trim:var(--gold)}
 html[data-world=orbit]{--face:Space,system-ui;--ornament:url(flux.svg);--trim:#38b8eb}
 html[data-world] body,html[data-world] body *:not(svg):not(path){font-family:var(--face)!important}
 html[data-world] :is(h1,h2,.brand,button,.btn,small,.book-tile strong,#realm){letter-spacing:normal}
@@ -117,4 +146,39 @@ html[data-world] main .book-tile .jacket img{background:transparent}
  header .wrap{gap:2px}
  html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:29px}
  html[data-world] header .brand{font-size:16px}
+}
+
+/* Vân Các */
+header .brand img{display:block;object-fit:contain}
+[data-world=orbit] header .brand img{filter:hue-rotate(44deg) saturate(1.35)}
+html[data-world=jade] body :is(.brand,#realm,h1,h2,#listStart,.jade-mark){font-family:ThuPhap,cursive!important;font-style:normal;font-weight:700}
+html[data-world=jade] header .brand{font-size:33px;gap:6px}
+html[data-world=jade] main #listStart{font-size:clamp(27px,3vw,40px)}
+html[data-world=jade] #realm{font-size:clamp(58px,7.4vw,114px);padding:.05em .15em}
+html[data-world=jade] .inside #realm{font-size:clamp(38px,5vw,76px)}
+html[data-world] main .book-tile strong{height:2.76em;line-height:1.38;font-size:clamp(14px,1.13vw,17px)}
+html[data-world] main .book-tile small:not(.stats){line-height:1.6;margin-top:3px}
+.jacket{aspect-ratio:2/3;isolation:isolate;overflow:hidden;flex:none}
+.jacket:before{content:"";position:absolute;inset:-12%;background:var(--backfill,none) center/cover;filter:blur(9px) saturate(.85);z-index:-1}
+html[data-world] main .book-tile .jacket img{height:100%;object-fit:contain}
+html[data-world] main .book-tile .missing img{display:none}
+.jacket.missing:before{inset:0;filter:none;background:linear-gradient(#03121c12,#0713291a 28%,#021426c9 88%),var(--scene) var(--place) center/cover}
+.jacket.missing:after{content:attr(data-label);position:absolute;inset:6%;display:flex;align-items:flex-end;justify-content:center;padding:0 6% 23%;border:1px solid #ffe4a97d;background:var(--ornament) center 92%/68% auto no-repeat;color:#ffedc3;text-align:center;font:bold clamp(18px,1.65vw,26px)/1.28 ThuPhap,cursive;text-shadow:0 2px 5px #081728;overflow:hidden}
+[data-world=orbit] .jacket.missing:after{font:700 clamp(15px,1.4vw,21px)/1.25 Space,sans-serif;color:white;border-color:#8bdfff80}
+#weather:after{display:none}
+#land{background-position:var(--focus) 50%}
+@media(max-width:760px){
+ header .brand img{width:34px;height:34px}
+ html[data-world=jade] header .brand{font-size:24px;gap:3px}
+ html[data-world=orbit] header .brand{font-size:17px;gap:3px}
+ html[data-world=jade] #realm{font-size:clamp(43px,12vw,60px)}
+}
+@media(max-width:350px){header .brand img{width:27px}}
+
+#vista{mask-image:linear-gradient(black 84%,#000c 92%,transparent)}
+html[data-season="3"][data-world=jade] #weather i{width:3px;height:3px;opacity:.67}
+html[data-world] main .book-tile .jacket img{display:block}
+html[data-world] main .book-tile .jacket.missing img{display:none}
+@media(hover:hover){
+ html:not(.still) main .book-tile:is(:hover,:focus-visible){transform:translateY(-2px)}
 }
