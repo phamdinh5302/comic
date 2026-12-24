@@ -1,8 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="310" viewBox="0 0 24 310">
+<style>
+  @keyframes flow { to { stroke-dashoffset: var(--end); } }
+  use[stroke-dasharray] { animation: flow 1.65s linear infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    use[stroke-dasharray] { animation: none; }
+  }
+</style>
 <defs><pattern id="ticks" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h6" stroke="#75beff" stroke-width="2"/></pattern></defs>
 <path fill="#0b1c34" d="M0 0h24v310H0z"/>
-<path d="M1 0v310M22 0v310M6 0v26l11 12v88L6 138v108l11 12v48l-4 4" fill="none" stroke="#3b77b2"/>
+<path d="M1 0v310M22 0v310" fill="none" stroke="#3b77b2"/>
 <path fill="url(#ticks)" d="M0 48h12v64H0z"/>
-<path d="M18 42v46M6 152v65m11 50v28" stroke="#54ebff" stroke-width="2"/>
+<defs>
+  <!-- Both ends meet at x=6 so the pulse flows into the next tile. -->
+  <path id="trace" pathLength="360" d="M6 0V26L17 38V126L6 138V246L17 258V298L6 310"/>
+</defs>
+<g fill="none" stroke-linejoin="round">
+  <use href="#trace" stroke="#3b77b2"/>
+  <use href="#trace" stroke="#19bbff" stroke-opacity=".22" stroke-width="5" style="--end:-120" stroke-dasharray="48 72"/>
+  <use href="#trace" stroke="#42e5ff" stroke-width="2" style="--end:-134" stroke-dasharray="34 86" stroke-dashoffset="-14"/>
+  <use href="#trace" stroke="#ecffff" stroke-width="2" style="--end:-159" stroke-dasharray="9 111" stroke-dashoffset="-39"/>
+</g>
 <path fill="#b7faff" d="M9 38h4v5H9zm0 79h4v5H9zm2 84h6v4h-6zm0 8h6v4h-6z"/>
 </svg>
