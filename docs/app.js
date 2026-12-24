@@ -11,19 +11,18 @@ const connection=cloud.init()
 const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('direct/feed.json').catch(()=>[]),jsonFile('direct/genres.json').catch(()=>({}))])
 const el=id=>document.getElementById(id), html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let scene, loading=false, paused=reduced.matches||mem.pause==='true'
+let scene, loading=false
 let visible=false
+reduced.addEventListener('change',animate)
 function animate(){
+ const paused=reduced.matches
  html.classList.toggle('still',paused||document.hidden)
  reader?.schedule()
  const play=!paused&&!document.hidden&&!document.body.classList.contains('reading')&&visible
- if(el('motion').dataset.paused!==String(paused)){el('motion').textContent=paused?'▷':'Ⅱ';el('motion').dataset.paused=paused}
- el('motion').title=paused?'Bật hiệu ứng':'Tạm dừng hiệu ứng'
- el('motion').setAttribute('aria-label',el('motion').title)
  if(scene)scene.run(play)
  else if(play&&!loading){
   loading=true
-  import('./atmosphere.js?v=20').then(({create})=>{
+  import('./atmosphere.js?v=25').then(({create})=>{
    scene=create(el('land'))
    scene.set(html.dataset.world,html.dataset.time)
    animate()
@@ -42,7 +41,6 @@ function appearance(){
 }
 for(const w of ['jade','orbit'])el(w).onclick=()=>{mem.world=html.dataset.world=w;appearance()}
 el('theme').onclick=()=>{mem.timeOfDay=html.dataset.time=html.dataset.time==='day'?'night':'day';appearance()}
-el('motion').onclick=()=>{paused=!paused;mem.pause=paused;animate()}
 document.addEventListener('visibilitychange',animate)
 const header=document.querySelector('header')
 new ResizeObserver(()=>html.style.setProperty('--head',header.offsetHeight+'px')).observe(header)
@@ -205,7 +203,7 @@ function card(x){
  return `<a class="book-tile" href="${url(x)}">
  <div class="jacket" data-label="${esc(x.name)}" style="--place:${20+[...x.id].reduce((n,l)=>n+l.charCodeAt(0),0)%70}%"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt=""></div>
  <strong>${esc(x.name)}</strong>
- <small>${count?count+' chương':'Sắp ra mắt'} · ${esc(genreNames(x)[0])}</small>
+ <small>${count?count+' chương':'Sắp ra mắt'}</small>
  <small class="stats"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>${number.format(views(x))}</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21L3 12C-3 3 8 0 12 6C16 0 27 3 21 12Z"/></svg>${number.format(likes(x))}</span>${cloud.total(x.id).rating?'★ '+cloud.total(x.id).rating:''}</small></a>`
 }
 main.addEventListener('error',e=>{

@@ -25,30 +25,39 @@ function cloudBank(night){
  return cloud
 }
 
-function lake(c,t,jade,night){
- const season=Number(document.documentElement.dataset.season)
- const horizon=(jade?[264,265,290,298]:[253,254,259,267])[season]
- const depth=333-horizon
+// Coordinates follow each original image, before CSS cover cropping.
+// Each lake is bounded by its shoreline, excluding rocks, bridges and lotus beds.
+const water=[
+ [
+  {shore:[[45,272],[250,275],[460,279],[697,277],[585,321],[236,327],[178,305],[45,305]],falls:[[669,131,176,2,666]]},
+  {shore:[[50,276],[246,276],[455,278],[637,276],[612,321],[220,322],[54,304]],falls:[[672,133,177,2,671]]}
+ ],
+ [
+  {shore:[[216,274],[710,278],[730,322],[446,324],[366,299],[223,289]],falls:[[547,109,171,6,538],[586,100,164,6,578],[633,96,158,5,626],[501,193,229,5,494],[557,186,229,5,549],[603,185,224,5,595],[492,249,272,4,487]]},
+  {shore:[[196,276],[682,278],[778,302],[761,325],[411,322],[326,296]],falls:[[552,108,170,5,541],[601,102,159,6,590],[638,93,157,5,629],[509,194,230,5,500],[576,186,228,5,568],[495,251,273,4,489]]}
+ ],
+ [
+  {shore:[[241,301],[357,301],[399,315],[470,316],[460,329],[254,329]],falls:[[493,159,218,3,482],[476,250,290,3,468],[568,220,255,3,558]]},
+  {shore:[[236,298],[349,300],[390,311],[462,314],[444,328],[235,328]],falls:[[493,158,215,3,484],[472,249,290,3,465],[562,220,255,3,553]]}
+ ]
+]
+function lake(c,t,shore,night){
+ const [left,horizon]=shore[0],depth=330-horizon
+ const spread=shore[2][0]-left
  c.save()
  c.beginPath()
- if(jade){
-   const left=[15,175,190,140][season],right=[600,790,460,528][season]
-   c.rect(left,horizon,right-left,depth)
- }else{
-   c.rect(75,horizon,610,depth)
- }
+ for(const [x,y] of shore)c.lineTo(x,y)
  c.closePath();c.clip()
- const shadow=night?'#041333':jade?'#075c56':'#0656ac'
+ const shadow=night?'#041333':'#075c56'
  const light=night?'#bdeaff':'#fffff3'
- const spread=jade?630:660
  for(let i=0;i<9;i++){
    const phase=(i/9+t*.055)%1
    const y=horizon+depth*(.04+.96*phase*phase)
-   const height=(.34+phase*1.52)*(jade?1:1.2)
+   const height=(.34+phase*1.25)
    const wave=(x)=>y+height*(Math.sin(.042*x+t*1.7+i*2)+.45*Math.sin(.099*x-t*2.2+i*4))
    const fade=Math.sin(phase*Math.PI)
    for(let j=0;j<6;j++){
-     const x=(jade?90:0)+spread*((j*.165+i*.618+.017*Math.sin(i+j+t))%1)
+     const x=left+spread*((j*.165+i*.618+.017*Math.sin(i+j+t))%1)
      const len=(18+phase*37)*(1+.35*Math.cos(i*4+j*.8+t*2))
      const gleam=.5+.5*Math.sin(i*1.6+j*3.9+t*2.2)
      c.beginPath();c.moveTo(x,wave(x))
@@ -70,13 +79,76 @@ function lake(c,t,jade,night){
    }
  }
  for(let i=0;i<2;i++){
-   const x=(jade?147:42)+i*142,y=horizon+depth*(.21+(i%3)*.18)
+   const x=left+spread*(.25+i*.41),y=horizon+depth*(.21+(i%3)*.18)
    for(let k=0;k<3;k++){
      const f=((t*.21+.26*i+k*.17)%1)
      c.beginPath();c.ellipse(x,y,3+f*54,.6+f*6,0,0,tau)
      c.lineWidth=.85*(1-f)+.25
      c.globalAlpha=.36*Math.sin(f*Math.PI);c.strokeStyle=light;c.stroke()
    }
+ }
+ c.restore()
+}
+
+// Foreground particles stay visible on narrow screens independent of the crop.
+function weather(c,t,w,h,season,night){
+ const snow=season===3
+ const count=Math.round([24,15,26,130][season]*Math.min(1,w/960+.19))
+ c.save()
+ for(let i=1;i<=count;i++){
+   const z=.25+.75*((i*.618)%1)
+   const drift=Math.sin(t*.85+i*83)
+   const speed=[.083,.042,.097,.108][season]
+   const f=(t*speed*z+i*.731)%1
+   const x=((i*.387+f*[.17,.03,.31,.09][season]+.032*drift)%1)*w
+   const y=(season===1?1-f:f)*(h+18)-9
+   const r=Math.min(1.3,h/350)*(snow?1+2.5*z:2+4*z)
+   c.globalAlpha=.56+.43*z
+   if(snow){
+     c.fillStyle=night?'#bde6ff55':'#416d995e'
+     c.beginPath();c.arc(x,y+.6,r*1.35,0,tau);c.fill()
+     c.fillStyle='#fff'
+     c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+   }else{
+     c.fillStyle=[i%2?'#ff8da8':'#ffd2de',night?'#e4ff80':'#76bc48',i%2?'#f59520':'#d45214'][season]
+     c.beginPath();c.ellipse(x,y,r,r*(.16+.38*Math.abs(drift)),i+t*z*2,0,tau);c.fill()
+   }
+ }
+ c.restore()
+}
+
+// A rotating striped gas giant with rings passing behind and in front.
+function planet(c,t,w,h,season,night){
+ const r=Math.min(h*.088,w*.06)
+ const color=['#db9eff','#ffbf72','#ff9469','#88ddff'][season]
+ const x=w*([.42,.28,.26,.55][season]+.024*Math.cos(t*.11))
+ const y=h*(.22+.038*Math.sin(t*.16))
+ c.save();c.translate(x,y);c.rotate(-.32)
+ const ring=start=>{
+   for(let i=0;i<3;i++){
+     c.beginPath();c.ellipse(0,0,r*(1.43+i*.13),r*(.28+i*.035),0,start,start+Math.PI)
+     c.strokeStyle=i===1?'#ffffffbe':color+'a0';c.lineWidth=r*(i===1?.045:.077);c.stroke()
+   }
+ }
+ ring(Math.PI)
+ c.save();c.beginPath();c.arc(0,0,r,0,tau);c.clip()
+ c.fillStyle=color;c.fillRect(-r,-r,2*r,2*r)
+ for(let i=0;i<28;i++){
+   const v=(i/14-1)*r
+   c.beginPath()
+   for(let j=-10;j<=10;j++){
+     const k=j/10,phase=Math.asin(k)+t*.42
+     c.lineTo(k*r,v+r*(.09*(1-k*k)+.024*Math.sin(phase*4+i*.7)))
+   }
+   c.strokeStyle=i%3?'#ffffff52':'#48285462';c.lineWidth=r*(.026+.045*Math.abs(Math.sin(i)));c.stroke()
+ }
+ const shade=c.createRadialGradient(-r*.53,-r*.65,0,0,0,r)
+ shade.addColorStop(0,'#ffffffaa');shade.addColorStop(.51,'#ffffff05');shade.addColorStop(.91,night?'#050e35ea':'#193263cb');shade.addColorStop(1,'#cbf4ff')
+ c.fillStyle=shade;c.fillRect(-r,-r,2*r,2*r)
+ c.restore();ring(0)
+ const angle=t*.47
+ if(Math.sin(angle)>0||Math.abs(Math.cos(angle))>.57){
+   c.fillStyle='#fff';c.beginPath();c.arc(1.86*r*Math.cos(angle),r*.4*Math.sin(angle),r*.075,0,tau);c.fill()
  }
  c.restore()
 }
@@ -134,22 +206,19 @@ export function atmosphere(host){
    }
    c.globalAlpha=1
  }
- function mountains(t,n){
+ function mountains(t,n,season){
    for(let i=0;i<7;i++){
-     const x=((i*191+t*(10+4*(i%3)))%1210)-390
+     const x=((i*191+t*([10,7,13,5][season]+3*(i%3)))%1210)-390
      const y=60+(i%4)*43+Math.sin(t*.7+i)*6
      c.globalAlpha=(n?.23:.43)+.1*(i%3)
      c.drawImage(clouds[n],x,y,290+i*16,47+10*(i%3))
    }
    c.globalAlpha=1
    // Start at the lip, bend outwards, then descend along the rock face.
-   const season=Number(document.documentElement.dataset.season)
-   const falls=[
-    [[462,99,158,2,460],[718,145,190,3,717]],
-    [[551,107,167,9,546],[595,102,165,6,590],[641,96,158,5,639],[463,180,213,4,458],[515,179,223,5,510],[580,230,270,4,579],[695,200,254,4,695]],
-    [[487,205,286,4,466],[556,238,269,3,547]],
-    [[576,202,260,3,568],[658,205,250,2,652]]
-   ][season]
+   const scene=water[season]?.[n]
+   if(!scene)return
+   lake(c,t,scene.shore,n)
+   const falls=scene.falls
    cranes(c,t,n)
    for(const [lip,a,b,w,x] of falls){
      for(let j=0;j<22;j++){
@@ -165,7 +234,7 @@ export function atmosphere(host){
        c.fillRect(X,Y,1.4,len)
      }
      c.globalAlpha=1
-     if(b<264)continue
+     if(season!==1||b<264)continue
      for(let j=0;j<14;j++){
        const k=(t*1.5+j*.286)%1
        c.fillStyle='rgba(235,251,255,'+(.42*(1-k))+')'
@@ -177,8 +246,8 @@ export function atmosphere(host){
        c.beginPath();c.ellipse(x,b+2+f*6,42*f,5*f,0,0,tau);c.stroke()
      }
    }
-   for(let i=0;i<4;i++){
-     const x=((t*89+i*269)%1100)-240,y=57+i*52+8*Math.sin(t+i)
+   for(let i=0;i<3;i++){
+     const x=((t*[57,41,80][season]+i*269)%1100)-240,y=57+i*52+8*Math.sin(t+i)
      const ink=c.createLinearGradient(x,y,x+169,y)
      ink.addColorStop(0,'#ffffff00');ink.addColorStop(.7,'#ffffffbe');ink.addColorStop(1,'#ffffff00')
      c.strokeStyle=ink;c.lineWidth=.9;c.beginPath();c.moveTo(x,y)
@@ -193,10 +262,12 @@ export function atmosphere(host){
      c.clearRect(0,0,w,h);c.save()
      c.translate(-sw*u.offset.value.x,(h-sh)/2)
      c.scale(sw/800,sh/333)
-     if(u.jade.value) lake(c,t,true,u.night.value)
-     if(u.jade.value)mountains(t,u.night.value)
+     const season=Number(document.documentElement.dataset.season)
+     if(u.jade.value)mountains(t,u.night.value,season)
      else space(t,u.night.value)
      c.restore()
+     if(u.jade.value)weather(c,t,w,h,season,u.night.value)
+     else planet(c,t,w,h,season,u.night.value)
    }
  }
 }
@@ -256,7 +327,7 @@ export function create(host){
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
-  const ratio=u.jade.value&&document.documentElement.dataset.season==='3'?4.04:2.525
+  const ratio=u.jade.value&&document.documentElement.dataset.season==='3'?1774/439:1402/555
   const x=Math.min(1,w/h/ratio),y=Math.min(1,ratio*h/w)
   u.scale.value={x,y}
   u.offset.value.x=(1-x)*(u.jade.value?.81:.74)

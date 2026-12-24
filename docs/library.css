@@ -73,7 +73,7 @@ header nav button:is(#genre,#account){background:none;border:0;padding:6px 0;col
 #findBook svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;color:var(--muted);pointer-events:none}
 header #findBook #search{padding:0 12px 0 40px;font-size:14px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 header .controls{gap:5px;margin-left:0}
-html[data-world] header .controls button:is(#motion,#prefs,#theme){background:none;border:0;box-shadow:none}
+html[data-world] header .controls button:is(#prefs,#theme){background:none;border:0;box-shadow:none}
 html[data-world] .controls button:hover,header nav button:hover{color:var(--accent);background:var(--line)}
 html[data-world=jade] #realm{font-size:clamp(44px,6.3vw,104px);font-style:italic;line-height:1.18}
 html[data-world=orbit] #realm{font-style:italic}
@@ -117,7 +117,7 @@ html[data-world] .reader .bar .btn.primary{padding-inline:12px}
  html[data-world] header nav :is(a,#account,#genre){font-size:13px;min-height:32px}
  html[data-world] header .brand{font-size:20px}
  html[data-world] header .brand svg{width:31px}
- html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:33px;height:36px}
+ html[data-world] header .controls button:is(#prefs,#theme,#jade,#orbit){width:33px;height:36px}
  html[data-world] main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  html[data-world] main .book-tile strong{margin:9px 9px 4px}
  html[data-world] main .book-tile small{margin-inline:9px;font-size:12px}
@@ -139,12 +139,12 @@ html[data-world] main .book-tile .jacket img{background:transparent}
  header:not(.search-open) #findBook{display:none}
  header.search-open #findBook{display:block;margin:4px 0}
  header .switch{padding:1px}
- html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:32px;height:34px}
+ html[data-world] header .controls button:is(#prefs,#theme,#jade,#orbit){width:32px;height:34px}
  html[data-world] header .brand svg{display:none}
 }
 @media(max-width:350px){
  header .wrap{gap:2px}
- html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:29px}
+ html[data-world] header .controls button:is(#prefs,#theme,#jade,#orbit){width:29px}
  html[data-world] header .brand{font-size:16px}
 }
 
@@ -220,3 +220,40 @@ html[data-world=jade][data-season="3"] #ambient i{animation-name:frost}
 @keyframes uplink{from{transform:translateY(110vh);opacity:0}50%{opacity:.95}to{transform:translateY(0);opacity:0}}
 @keyframes ember{from{transform:translate(0,104vh) rotate(24deg);opacity:0}30%{opacity:1}to{transform:translate(20vw,15vh) rotate(15deg);opacity:0}}
 @keyframes frost{from{transform:translate(0,0)}50%{transform:translate(-38px,56vh)}to{transform:translate(10px,110vh)}}
+
+/* Account follows the appearance controls, or the last navigation item on phones. */
+html[data-world] header #account{order:5;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;padding:7px 13px;min-height:36px;height:auto;width:auto;font-size:15px;line-height:1.3;color:var(--ink);border:1px solid var(--trim);background:var(--panel);border-radius:20px}
+html[data-world] header #account[hidden]{display:none}
+html[data-world=orbit] header #account{border-radius:2px;box-shadow:inset 3px 0 var(--trim)}
+html[data-world] header #account:hover{color:var(--accent);background:var(--bg)}
+@media(min-width:761px) and (max-width:1120px){
+ header .wrap{gap:8px}
+ header .controls{order:4;margin-left:auto}
+ header nav{order:1;gap:9px}
+ header #findBook{order:2;flex:1 1 120px;min-width:110px}
+ html[data-world] header #account{padding:6px 9px}
+}
+@media(max-width:760px){
+ header .wrap:has(#account:not([hidden])) nav{grid-column:1/-1;width:calc(100% - 98px)}
+ html[data-world] header #account{grid-row:2;grid-column:2/-1;justify-self:end;max-width:94px;min-height:30px;font-size:13px;padding:4px 8px}
+}
+html,dialog,dialog *{scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:var(--accent);border:1px solid var(--bg);border-radius:8px}
+[data-world=orbit] ::-webkit-scrollbar-thumb{border-radius:0;background:var(--trim)}
+html[data-world=jade] #weather i{display:none}
+html[data-world=jade][data-season="3"] #ambient i{width:var(--size);height:var(--size);opacity:.92;box-shadow:0 0 3px #568cb2,0 0 7px white}
+@media(min-width:761px) and (max-width:899px){
+ header .wrap{width:96%;flex-wrap:nowrap;gap:6px}
+ header .controls{gap:2px}
+ html[data-world] header .controls button:is(#prefs,#theme,#jade,#orbit){width:33px;height:36px;padding:5px}
+ html[data-world=jade] header .brand{font-size:25px}
+ html[data-world=orbit] header .brand{font-size:18px}
+ header .brand img{width:34px;height:34px}
+ html[data-world] header #account{margin-left:auto;max-width:92px}
+ header #findBook{min-width:85px}
+}
+@media(max-width:760px){
+ header nav #genre{flex:0 1 auto;width:auto;overflow:hidden;text-overflow:ellipsis}
+ header nav a{white-space:nowrap}
+}
