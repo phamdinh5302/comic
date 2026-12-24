@@ -137,7 +137,8 @@ async function manage(box){
  box.replaceChildren(button('＋ Thêm truyện',()=>editor(box,{id:crypto.randomUUID(),chapters:[]})))
  for(const b of books)box.append(button(b.name,async()=>{
   if(!b.chapters||b.syncCount){
-   const r=await fetch('direct/catalog/'+b.id+'.json')
+   const root=location.hostname==='vancac.pages.dev'?'https://phamdinh5302.github.io/comic/':''
+   const r=await fetch(root+'direct/catalog/'+b.id+'.json',{cache:'no-cache'})
    if(!r.ok)throw Error('Chưa tải được danh sách chương')
    merge(b,await r.json())
   }

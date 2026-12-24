@@ -90,68 +90,120 @@ function lake(c,t,shore,night){
  c.restore()
 }
 
-// Foreground particles stay visible on narrow screens independent of the crop.
-function weather(c,t,w,h,season,night){
- const snow=season===3
- const count=Math.round([24,15,26,130][season]*Math.min(1,w/960+.19))
- c.save()
- for(let i=1;i<=count;i++){
-   const z=.25+.75*((i*.618)%1)
-   const drift=Math.sin(t*.85+i*83)
-   const speed=[.083,.042,.097,.108][season]
-   const f=(t*speed*z+i*.731)%1
-   const x=((i*.387+f*[.17,.03,.31,.09][season]+.032*drift)%1)*w
-   const y=(season===1?1-f:f)*(h+18)-9
-   const r=Math.min(1.3,h/350)*(snow?1+2.5*z:2+4*z)
-   c.globalAlpha=.56+.43*z
-   if(snow){
-     c.fillStyle=night?'#bde6ff55':'#416d995e'
-     c.beginPath();c.arc(x,y+.6,r*1.35,0,tau);c.fill()
-     c.fillStyle='#fff'
-     c.beginPath();c.arc(x,y,r,0,tau);c.fill()
-   }else{
-     c.fillStyle=[i%2?'#ff8da8':'#ffd2de',night?'#e4ff80':'#76bc48',i%2?'#f59520':'#d45214'][season]
-     c.beginPath();c.ellipse(x,y,r,r*(.16+.38*Math.abs(drift)),i+t*z*2,0,tau);c.fill()
+// Rasterize each motif once. The small canvases also supply the fixed side gutters.
+const motifs=new Map()
+function motif(season,variant){
+ const key=season*3+variant
+ if(motifs.has(key))return motifs.get(key)
+ const tile=surface(72,72),g=tile.getContext('2d')
+ g.translate(36,36)
+ g.lineJoin=g.lineCap='round'
+ if(season===3){
+   const ice=new Path2D()
+   for(let i=0;i<6;i++){
+     const a=i*tau/6
+     const path=new Path2D(['M0 0V-31 M-9 -16L0 -24L9 -16 M-6 -9L0 -14L6 -9',
+       'M0 0V-30 M-8 -19L0 -26L8 -19 M-10 -10L0 -18L10 -10 M0 -7L6 -4',
+       'M0 0V-31 M-10 -12L0 -21L10 -12 M-4 -23L0 -28L4 -23 M0 -11L9 -5'][variant])
+     ice.addPath(path,new DOMMatrix().rotate(a*180/Math.PI))
    }
+   g.strokeStyle='#3977a9aa';g.lineWidth=6;g.stroke(ice)
+   g.strokeStyle='white';g.lineWidth=3.6;g.stroke(ice)
+ }else{
+   const shape=new Path2D([
+     'M0 27C-15 18 -29 -9 -10 -23Q-4 -28 0 -18Q9 -34 17 -18C26 -1 12 19 0 27Z',
+     'M-2 26Q-32 1 7 -32Q22 3 -2 26Z',
+     'M0 22L-20 25L-16 17L-31 7L-22 5L-25 -9L-9 0L-14 -23L-6 -17L0 -32L7 -16L13 -23L10 0L25 -9L22 5L31 7L17 17L20 25Z'
+   ][season])
+   const colors=[['#fff0ec','#ffacc5','#c74070'],['#d4ec70','#6da42f','#175437'],['#ffe37b','#f39819','#ab3411']][season]
+   const grad=g.createLinearGradient(-16,-14,16,23)
+   grad.addColorStop(0,colors[0]);grad.addColorStop(.4,colors[1]);grad.addColorStop(1,colors[2])
+   g.fillStyle=grad;g.fill(shape);g.strokeStyle=colors[2]+'99';g.lineWidth=1.3;g.stroke(shape)
+   g.strokeStyle=colors[0];g.lineWidth=1.6
+   g.stroke(new Path2D(['M0 25Q-8 11 -7 1M1 23Q8 10 8 -6','M-5 32Q3 6 6 -26M0 12L-7 0M2 6L10 -5','M0 32V-24M0 17L-21 1M0 17L20 1M0 11L-9 -13M0 12L10 -14'][season]))
  }
- c.restore()
+ motifs.set(key,tile)
+ return tile
+}
+function weather(c,t,w,h,season){
+ const snow=season===3
+ const count=Math.round([22,14,20,66][season]*Math.min(1,w/900+.24))
+ for(let i=1;i<=count;i++){
+   const z=.27+.73*(i*.618%1),drift=Math.sin(t*.83+i*83)
+   const f=(t*[.09,.072,.097,.104][season]*z+i*.731)%1
+   const x=((i*.387+f*[.17,.13,.31,.09][season]+.032*drift+1)%1)*w
+   const size=(snow?5+16*z*z:9+17*z)*Math.min(1.25,h/300)
+   c.save();c.translate(x,f*(h+50)-25)
+   c.globalAlpha=.55+.45*z
+   c.rotate(i+drift*.64+t*(i%2?1:-1)*z*(snow?.42:1.3))
+   if(!snow)c.scale(.26+.74*Math.abs(Math.sin(i+t*z*2)),1)
+   c.drawImage(motif(season,i%3),-size/2,-size/2,size,size)
+   c.restore()
+ }
 }
 
-// A rotating striped gas giant with rings passing behind and in front.
-function planet(c,t,w,h,season,night){
- const r=Math.min(h*.088,w*.06)
- const color=['#db9eff','#ffbf72','#ff9469','#88ddff'][season]
- const x=w*([.42,.28,.26,.55][season]+.024*Math.cos(t*.11))
- const y=h*(.22+.038*Math.sin(t*.16))
- c.save();c.translate(x,y);c.rotate(-.32)
- const ring=start=>{
-   for(let i=0;i<3;i++){
-     c.beginPath();c.ellipse(0,0,r*(1.43+i*.13),r*(.28+i*.035),0,start,start+Math.PI)
-     c.strokeStyle=i===1?'#ffffffbe':color+'a0';c.lineWidth=r*(i===1?.045:.077);c.stroke()
+export function margins(host){
+ const root=document.documentElement
+ const nodes=Array.from({length:22},(_,i)=>{
+   const particle=document.createElement('span')
+   particle.style.cssText=`--fraction:${(i*17)%83/100};--delay:-${(i*4.83)%16}s;--speed:${9+i%8}s;--size:${11+i%6*2}px`
+   host.append(particle)
+   return particle
+ })
+ const paint=()=>{
+   const season=Number(root.dataset.season)
+   if(root.dataset.world==='jade'){
+     for(let j=0;j<3;j++)host.style.setProperty('--sprite'+j,'url('+motif(season,j).toDataURL()+')')
+   }
+   nodes.forEach((p,i)=>p.style.setProperty('--sprite','var(--sprite'+i%3+')'))
+ }
+ new MutationObserver(paint).observe(root,{attributeFilter:['data-world','data-season']})
+ paint()
+}
+
+// Animate only the luminous matter in the illustrated portal, sun and planets.
+// Feathered patches use the existing WebP, leaving the silhouette and foreground fixed.
+function animateArtwork(c,t,img,season,night){
+ if(!img?.naturalWidth)return
+ const region=[
+   [683,111,57,65],[798,101,79,84],night?[116,49,59,51]:null,[321,53,86,75]
+ ][season]
+ if(!region)return
+ const [x,y,rx,ry]=region
+ const patch=artPatch,ctx=patch.getContext('2d')
+ ctx.clearRect(0,0,240,240)
+ ctx.save()
+ ctx.scale(120/rx,120/ry)
+ ctx.translate(rx,ry)
+ if(season===0){
+   ctx.rotate(t*.24)
+   ctx.drawImage(img,-x,-y,800,333)
+ }else{
+   ctx.rotate(season===3?-.38:0)
+   // Drift successive bands at different rates within the planetary disc.
+   for(let i=-12;i<12;i++){
+     const v=i*ry/10
+     const k=t*(.23+.04*Math.cos(i*.37))+i*.075
+     const offset=rx*.25*Math.sin(k)
+     ctx.save()
+     ctx.beginPath();ctx.rect(-2*rx,v,4*rx,ry/10+.6);ctx.clip()
+     ctx.translate(offset,0)
+     if(season===3)ctx.rotate(.38)
+     ctx.drawImage(img,-x,-y,800,333)
+     ctx.restore()
    }
  }
- ring(Math.PI)
- c.save();c.beginPath();c.arc(0,0,r,0,tau);c.clip()
- c.fillStyle=color;c.fillRect(-r,-r,2*r,2*r)
- for(let i=0;i<28;i++){
-   const v=(i/14-1)*r
-   c.beginPath()
-   for(let j=-10;j<=10;j++){
-     const k=j/10,phase=Math.asin(k)+t*.42
-     c.lineTo(k*r,v+r*(.09*(1-k*k)+.024*Math.sin(phase*4+i*.7)))
-   }
-   c.strokeStyle=i%3?'#ffffff52':'#48285462';c.lineWidth=r*(.026+.045*Math.abs(Math.sin(i)));c.stroke()
- }
- const shade=c.createRadialGradient(-r*.53,-r*.65,0,0,0,r)
- shade.addColorStop(0,'#ffffffaa');shade.addColorStop(.51,'#ffffff05');shade.addColorStop(.91,night?'#050e35ea':'#193263cb');shade.addColorStop(1,'#cbf4ff')
- c.fillStyle=shade;c.fillRect(-r,-r,2*r,2*r)
- c.restore();ring(0)
- const angle=t*.47
- if(Math.sin(angle)>0||Math.abs(Math.cos(angle))>.57){
-   c.fillStyle='#fff';c.beginPath();c.arc(1.86*r*Math.cos(angle),r*.4*Math.sin(angle),r*.075,0,tau);c.fill()
- }
+ ctx.restore()
+ ctx.globalCompositeOperation='destination-in'
+ ctx.fillStyle=artFade;ctx.fillRect(0,0,240,240)
+ ctx.globalCompositeOperation='source-over'
+ c.save();c.globalAlpha=season===0?.82:.63
+ c.drawImage(patch,x-rx,y-ry,rx*2,ry*2)
  c.restore()
 }
+const artPatch=surface(240,240)
+const artFade=artPatch.getContext('2d').createRadialGradient(120,120,40,120,120,120)
+artFade.addColorStop(0,'black');artFade.addColorStop(1,'transparent')
 
 export function atmosphere(host){
  const layer=surface(1,1),c=layer.getContext('2d')
@@ -264,10 +316,10 @@ export function atmosphere(host){
      c.scale(sw/800,sh/333)
      const season=Number(document.documentElement.dataset.season)
      if(u.jade.value)mountains(t,u.night.value,season)
-     else space(t,u.night.value)
+     else {animateArtwork(c,t,u.art,season,u.night.value);space(t,u.night.value)}
      c.restore()
      if(u.jade.value)weather(c,t,w,h,season,u.night.value)
-     else planet(c,t,w,h,season,u.night.value)
+
    }
  }
 }
@@ -327,10 +379,14 @@ export function create(host){
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
+  if(!u.jade.value){
+   const src='worlds/orbit-'+document.documentElement.dataset.season+'-banner-'+u.night.value+'.webp?v=20'
+   if(u.art?.getAttribute('src')!==src){u.art=new Image();u.art.src=src}
+  }
   const ratio=u.jade.value&&document.documentElement.dataset.season==='3'?1774/439:1402/555
   const x=Math.min(1,w/h/ratio),y=Math.min(1,ratio*h/w)
   u.scale.value={x,y}
-  u.offset.value.x=(1-x)*(u.jade.value?.81:.74)
+  u.offset.value.x=(1-x)*parseFloat(getComputedStyle(host).backgroundPositionX)/100
   const k=Math.min(1.5,devicePixelRatio,1220/w,610/h)
   fx.resize(Math.round(w*k),Math.round(h*k))
  }
@@ -345,6 +401,7 @@ export function create(host){
  }
  return {
   set(world,time){u.jade.value=+(world==='jade');u.night.value=+(time==='night');resize()},
+  freeze(){running=false;cancelAnimationFrame(id)},
   run(play){
    if(running===play)return
    running=play;fx.hide(!play)

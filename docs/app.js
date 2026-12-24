@@ -1,8 +1,14 @@
-import {cloud} from "./cloud.js?v=26"
+import {cloud} from "./cloud.js?v=27"
 import {dressBanner} from "./seasons.js?v=20"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const jsonFile=async path=>{
+ if(location.hostname==='vancac.pages.dev'&&path.startsWith('direct/')){
+   try{
+     const live=await fetch('https://phamdinh5302.github.io/comic/'+path,{cache:'no-cache',signal:AbortSignal.timeout(5000)})
+     if(live.ok)return await live.json()
+   }catch{}
+ }
  const r=await fetch(path,{cache:'no-cache'})
  if(!r.ok)throw Error(path)
  return r.json()
@@ -11,7 +17,7 @@ const connection=cloud.init()
 const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('direct/feed.json').catch(()=>[]),jsonFile('direct/genres.json').catch(()=>({}))])
 const el=id=>document.getElementById(id), html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let scene, loading=false
+let scene
 let visible=false
 reduced.addEventListener('change',animate)
 function animate(){
@@ -19,16 +25,12 @@ function animate(){
  html.classList.toggle('still',paused||document.hidden)
  reader?.schedule()
  const play=!paused&&!document.hidden&&!document.body.classList.contains('reading')&&visible
- if(scene)scene.run(play)
- else if(play&&!loading){
-  loading=true
-  import('./atmosphere.js?v=25').then(({create})=>{
+ if(html.classList.contains('modal-open')){scene?.freeze();return}
+ if(play&&!scene){
    scene=create(el('land'))
    scene.set(html.dataset.world,html.dataset.time)
-   animate()
-  }).catch(()=>{loading=false})
  }
-
+ scene?.run(play)
 }
 function appearance(){
  const {world,time}=html.dataset
@@ -86,12 +88,8 @@ const start=b=>{
 const status=b=>b.chapters.length?b.chapters.length+' chương':'Sắp ra mắt'
 const intro=b=>`<small>◆　${esc(b.genre||'Truyện tranh')}</small><h1>${esc(b.name)}</h1><div class="meta">${b.author?esc(b.author)+'　·　':''}${status(b)}</div><p>${esc(b.desc)}</p>`
 const begin=b=>b.chapters.length?`<a class="btn primary" href="${read(b)}">${start(b)}　→</a>`:''
-const ambient=el('ambient')
-for(let i=0;i<8;i++){
- const mote=document.createElement('i')
- mote.style.cssText=`--x:${(i*37)%100}%;--delay:-${i*3.71}s;--speed:${12+i%7*2}s;--size:${5+i%6}px`
- ambient.append(mote)
-}
+import {margins,create} from './atmosphere.js?v=27'
+margins(el('drift'))
 for(const type of ['dragstart'])main.addEventListener(type,e=>{
  if(e.target.closest('.pages,img'))e.preventDefault()
 })
@@ -244,6 +242,13 @@ flow.onchange=()=>{
  reader?.changeFlow()
 }
 let modalAnchor
+const modalState=new MutationObserver(()=>{
+ const open=!!document.querySelector('dialog[open]')
+ html.classList.toggle('modal-open',open)
+ animate()
+})
+for(const d of document.querySelectorAll('dialog'))modalState.observe(d,{attributeFilter:['open']})
+
 function showDialog(d){
  modalAnchor={y:scrollY,hash:location.hash}
  d.showModal()
@@ -295,14 +300,19 @@ filter.addEventListener('pointerenter',e=>{
  },180)
 })
 filter.addEventListener('pointerleave',()=>clearTimeout(hoverTimer))
+const genreOptions=[['','Tất cả'],...[...genres].sort((a,b)=>a[1].localeCompare(b[1],'vi'))]
 filter.onclick=()=>{
  clearTimeout(hoverTimer)
  if(genreModal.open)return
  const box=el('genreList'),query=el('genreFilter')
  query.value=''
  query.oninput=()=>{
-   box.innerHTML=[['','Tất cả'],...[...genres].sort((a,b)=>a[1].localeCompare(b[1],'vi'))]
-    .filter(([k])=>k.includes(norm(query.value.trim())))
+   const term=norm(query.value.trim())
+   if(box.childElementCount&&box.dataset.term===term&&box.dataset.selected===filter.value)return
+   box.dataset.term=term
+   box.dataset.selected=filter.value
+   box.innerHTML=genreOptions
+    .filter(([k])=>k.includes(term))
     .map(([k,v])=>`<button data-value="${esc(k)}" aria-pressed="${k===filter.value}">${esc(v)}</button>`).join('')||'Không tìm thấy'
  }
  query.oninput()
@@ -347,18 +357,34 @@ function drawLibrary(page){
 function chooseChapter(b,index){
  const list=el('choices'),q=el('filter')
  q.value=''
- function results(){
-   const term=norm(q.value.trim())
-   list.innerHTML=b.chapters.map((c,j)=>({c,j})).filter(({c,j})=>norm(c.name).includes(term)||String(j+1)===term)
-   .sort((a,z)=>(String(z.j+1)===term)-(String(a.j+1)===term))
-   .map(({c,j})=>`<button data-index="${j}" ${j===index?'aria-current="true"':''}>${esc(c.name)}<span>${j===index?'Đang đọc':'›'}</span></button>`).join('')||'<p>Không tìm thấy chương.</p>'
+ const names=b.chapters.map(c=>norm(c.name))
+ let matches=[],offset=0
+ const batch=32
+ function draw(){
+   const chunk=matches.slice(offset,offset+batch)
+   const more=(n,label)=>`<button data-offset="${n}">${label}</button>`
+   list.innerHTML=(offset?more(Math.max(0,offset-batch),'↑ Các chương trước'):'')+
+     chunk.map(j=>`<button data-index="${j}" ${j===index?'aria-current="true"':''}>${esc(b.chapters[j].name)}<span>${j===index?'Đang đọc':'›'}</span></button>`).join('')+
+     (offset+batch<matches.length?more(offset+batch,'Các chương sau ↓'):'')||'<p>Không tìm thấy chương.</p>'
    list.scrollTop=0
  }
+ function results(){
+   const term=norm(q.value.trim())
+   matches=[]
+   for(let j=0;j<names.length;j++){
+     if(!names[j].includes(term))continue
+     if(term&&names[j]==='chuong '+term)matches.unshift(j)
+     else matches.push(j)
+   }
+   offset=term?0:Math.floor(index/batch)*batch
+   draw()
+ }
  q.oninput=results
- q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
+ q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button[data-index]')?.click()}
  list.onclick=e=>{
    const button=e.target.closest('button')
    if(!button)return
+   if(button.dataset.offset!==undefined){offset=Number(button.dataset.offset);draw();return}
    picker.close()
    const j=Number(button.dataset.index)
    if(j!==index)location.hash=b.id+'/'+j

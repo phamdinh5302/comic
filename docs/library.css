@@ -257,3 +257,24 @@ html[data-world=jade][data-season="3"] #ambient i{width:var(--size);height:var(-
  header nav #genre{flex:0 1 auto;width:auto;overflow:hidden;text-overflow:ellipsis}
  header nav a{white-space:nowrap}
 }
+html{scrollbar-gutter:stable}
+dialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(3,15,28,.65)}
+.modal-open :is(#drift,#weather,.rails,.book-tile,.bar,.heading) *,.modal-open .rails i:before{animation-play-state:paused!important}
+#drift{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2;contain:strict;--lane:max(3vw,calc((100vw - 1280px)/2))}
+.reading #drift{--lane:max(2vw,calc((100vw - 875px)/2))}
+#drift span{position:absolute;top:-28px;width:var(--size);height:var(--size);background:var(--sprite) center/contain no-repeat;animation:drifting var(--speed) linear var(--delay) infinite;left:calc(var(--lane) * var(--fraction));opacity:.87}
+#drift span:nth-child(even){left:auto;right:calc(var(--lane) * var(--fraction));animation-name:driftingRight}
+#drift span:nth-child(3n){opacity:.55}
+html:not(.offstage) body:not(.reading) #drift,.still #drift{display:none}
+[data-world=orbit] #drift span{height:calc(2 * var(--size));width:2px;box-shadow:0 0 6px var(--beam);background:linear-gradient(transparent,var(--beam),white);animation:signalUp calc(var(--speed) * .48) linear var(--delay) infinite}
+[data-world=orbit] #drift span:nth-child(3n){width:9px;height:9px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:white}
+@keyframes signalUp{0%{transform:translateY(115vh);opacity:0}25%,75%{opacity:.92}100%{transform:translateY(0);opacity:0}}
+@keyframes drifting{0%{transform:translate(-4px,0) rotate(0)}36%{transform:translate(9px,41vh) rotate(125deg)}70%{transform:translate(-6px,75vh) rotate(255deg)}100%{transform:translate(4px,110vh) rotate(385deg)}}
+@keyframes driftingRight{0%{transform:translate(3px,0) rotate(25deg)}40%{transform:translate(-7px,45vh) rotate(-125deg)}75%{transform:translate(4px,80vh) rotate(-215deg)}100%{transform:translate(-9px,110vh) rotate(-320deg)}}
+@media(max-width:760px){
+ #drift span:nth-child(n+13){display:none}
+ #drift span{max-width:13px;max-height:16px}
+ .reading #drift{--lane:0px}
+ [data-world=orbit][data-season="3"] #land{--focus:40%}
+ [data-world=orbit][data-season="2"][data-time=night] #land{--focus:18%}
+}
