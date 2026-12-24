@@ -98,3 +98,23 @@ html[data-world] .reader .bar .btn.primary{padding-inline:12px}
  .book-tile:after{width:27%}
 }
 @media(max-width:365px){html[data-world] header .brand{font-size:17px}header .controls{gap:1px}}
+#toggleSearch{display:none}
+#findBook svg{z-index:1}
+.jacket{position:relative;background:linear-gradient(120deg,var(--panel),var(--line),var(--panel))}
+html[data-world] main .book-tile .jacket img{background:transparent}
+@media(max-width:760px){
+ header .wrap{grid-template-columns:1fr auto auto;gap:2px 5px}
+ header nav,header #findBook{grid-column:1/-1}
+ header #toggleSearch{display:flex;grid-column:2;grid-row:1;width:34px;height:36px;padding:6px;border:none;background:transparent;color:var(--accent)}
+ header .controls{grid-column:3}
+ header:not(.search-open) #findBook{display:none}
+ header.search-open #findBook{display:block;margin:4px 0}
+ header .switch{padding:1px}
+ html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:32px;height:34px}
+ html[data-world] header .brand svg{display:none}
+}
+@media(max-width:350px){
+ header .wrap{gap:2px}
+ html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:29px}
+ html[data-world] header .brand{font-size:16px}
+}

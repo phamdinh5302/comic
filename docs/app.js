@@ -178,7 +178,7 @@ function card(x){
  const count=x.count??x.chapters.length
 
  return `<a class="book-tile" href="${url(x)}">
- <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt="">
+ <div class="jacket"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt=""></div>
  <strong>${esc(x.name)}</strong>
  <small>${count?count+' chương':'Sắp ra mắt'} · ${esc(genreNames(x)[0])}</small>
  <small class="stats"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>${number.format(views(x))}</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21L3 12C-3 3 8 0 12 6C16 0 27 3 21 12Z"/></svg>${number.format(likes(x))}</span>${cloud.total(x.id).rating?'★ '+cloud.total(x.id).rating:''}</small></a>`
@@ -234,6 +234,15 @@ for(const d of [settings,picker,el("genreModal"),el("accountModal")]){
  d.onclick=e=>{if(e.target===d)d.close()}
 }
 const filter=el('genre'),input=el('search'),genreModal=el('genreModal')
+const toggleSearch=el('toggleSearch')
+function searchMode(open){
+ header.classList.toggle('search-open',open)
+ toggleSearch.setAttribute('aria-expanded',String(open))
+ if(open)input.focus()
+ else input.blur()
+}
+toggleSearch.onclick=()=>searchMode(!header.classList.contains('search-open'))
+input.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();searchMode(false)}}
 function findBooks(){
  const q=new URLSearchParams()
  if(filter.value)q.set('genre',filter.value)
@@ -248,7 +257,7 @@ function findBooks(){
    reveal()
  }
 }
-el('findBook').onsubmit=e=>{e.preventDefault();findBooks();input.blur()}
+el('findBook').onsubmit=e=>{e.preventDefault();findBooks();searchMode(false)}
 input.oninput=()=>{if(main.querySelector('.grid'))findBooks()}
 filter.onclick=()=>{
  const box=el('genreList'),query=el('genreFilter')
@@ -409,6 +418,7 @@ async function render(){
  reader=null
  if(picker.open)picker.close()
  if(settings.open)settings.close()
+ searchMode(false)
  const [route,query]=location.hash.slice(1).split('?')
  const params=new URLSearchParams(query)
  const [id,n]=route.split('/'), b=books.find(x=>x.id===id)
