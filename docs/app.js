@@ -1,4 +1,4 @@
-import {cloud} from "./cloud.js?v=24"
+import {cloud} from "./cloud.js?v=26"
 import {dressBanner} from "./seasons.js?v=20"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -144,7 +144,7 @@ main.addEventListener('error',event=>{
  }
  img.replaceWith(row)
 },true)
-const perBook=18,perChapter=10
+const perChapter=10
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d')
 const titleKey=b=>norm(b.name).replace(/[^\p{L}\p{N}]/gu,'')
 const seen=new Set(books.map(titleKey))
@@ -182,6 +182,7 @@ function paginate(items,limit,requested,draw,container){
    if(el('genre')?.value)query.set('genre',el('genre').value)
    location.hash=location.hash.slice(1).split('?')[0]+'?'+query
  }
+ return start
 }
 const pager='<nav id="pager" aria-label="Phân trang"></nav>'
 main.addEventListener('load',e=>{
@@ -315,11 +316,33 @@ filter.onclick=()=>{
  }
  showDialog(genreModal)
 }
+// Read the actual CSS tracks, including empty auto-fill columns.
+function capacity(grid){
+ const tracks=getComputedStyle(grid).gridTemplateColumns
+ const columns=Math.max(1,tracks.split(/\s+/).length)
+ return Math.ceil(18/columns)*columns
+}
+const libraryLayout=new ResizeObserver(([{target}])=>{
+ if(!target.isConnected)return
+ const limit=capacity(target)
+ if(limit===Number(target.dataset.limit))return
+ const page=1+Math.floor(Number(target.dataset.start)/limit)
+ const [path,query]=location.hash.split('?')
+ const params=new URLSearchParams(query)
+ if(page>1)params.set('p',page)
+ else params.delete('p')
+ history.replaceState(null,'',(path||'#')+(params.size?'?'+params:''))
+ drawLibrary(page)
+})
 function drawLibrary(page){
  const saved=location.hash.startsWith('#saved')
  const items=books.filter(x=>(!filter.value||genreNames(x).some(g=>norm(g)===filter.value))&&(!saved||mem['fav'+x.id])&&norm(x.name).includes(norm(input.value.trim())))
  el('listStart').textContent=(genres.get(filter.value)||(saved?'Truyện đã lưu':'Tất cả truyện'))+' · '+items.length
- paginate(items,perBook,page,card,main.querySelector('.grid'))
+ const grid=main.querySelector('.grid')
+ const limit=capacity(grid)
+ grid.dataset.limit=limit
+ grid.dataset.start=paginate(items,limit,page,card,grid)
+ libraryLayout.observe(grid)
 }
 function chooseChapter(b,index){
  const list=el('choices'),q=el('filter')
@@ -516,6 +539,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)reader?.flu
 
 let rendering=0
 async function render(){
+ libraryLayout.disconnect()
  const version=++rendering
  reader?.stop()
  reader=null

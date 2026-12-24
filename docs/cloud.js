@@ -23,7 +23,13 @@ async function init(){
   const settings=fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.publishableKey}}).then(r=>r.json()).catch(()=>({}))
   const totals=db.rpc('comic_totals').then(r=>r)
   const updates=db.from('comic_edits').select('*').then(r=>r)
+  const callback=new URLSearchParams(location.search).has('code')
   user=check(await db.auth.getSession()).session?.user
+  if(callback&&user){
+   const dest=sessionStorage.getItem('googleReturn')||''
+   sessionStorage.removeItem('googleReturn')
+   if(dest.startsWith('#'))history.replaceState(null,'',location.pathname+dest)
+  }
   if(user){
    const [roles,history,votes]=await Promise.all([
     db.rpc('comic_claim_admin').then(check),
@@ -93,9 +99,16 @@ function profile(){
  const box=el('profile')
  box.replaceChildren()
  if(!user){
-  if(googleEnabled)box.append(button('Đăng nhập bằng Google',async()=>{
-   check(await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}))
-  }))
+  if(googleEnabled){
+   const google=button('Đăng nhập bằng Google',async()=>{
+    sessionStorage.setItem('googleReturn',location.hash)
+    check(await db.auth.signInWithOAuth({provider:'google',options:{
+     redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}
+    }}))
+   })
+   google.className='btn primary'
+   box.append(google)
+  }
   const email=document.createElement('input')
   email.type='email'
   email.placeholder='Email của bạn'
