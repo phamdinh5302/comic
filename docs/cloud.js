@@ -72,6 +72,12 @@ function apply(items){
  }
 }
 function merge(b,chapters){
+ for(const chapter of chapters){
+   if(!chapter.sequence)continue
+   const [prefix,start,suffix,length]=chapter.sequence
+   chapter.pages=Array.from({length},(_,i)=>prefix+(start+i)+suffix)
+   delete chapter.sequence
+ }
  if(!b.chapters)b.chapters=chapters
  else if(b.syncCount){
    const extra=chapters.filter(c=>Number(c.name.split(' ').pop())>b.last)

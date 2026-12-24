@@ -56,3 +56,30 @@ class ArchiveTests(unittest.TestCase):
             for _ in range(2):c.archive(source,home,queue,{},cursor)
         self.assertEqual(source.last,source.base+'the-loai/action?page=2')
         self.assertEqual(queue,{source.base+'truyen-a':0})
+
+    def test_metrics(self):
+        self.assertEqual(c.counters('Lượt view: 2.634 Đã theo dõi bởi 7 người'),dict(importedViews=2634,importedFollowers=7))
+        self.assertEqual(c.counters('Lượt xem 17,799,691 lượt thích: 99'),dict(importedViews=17799691,importedLikes=99))
+
+    def test_backfill_to_daily(self):
+        base='https://example.org/'
+        class Mock:
+            def __init__(self,base): self.base=base
+            def html(self,u):
+                if u==base: return soup('<a href="/a/chuong-1">A</a>')
+                if '/chuong-' in u: return soup('<img src="/page.jpg">')
+                return soup(f'<meta property="og:image" content="/cover.jpg"><h1>Truyện</h1><a href="{u}/chuong-1">1</a>')
+        with TemporaryDirectory() as folder:
+            p=Path(folder)
+            with patch.multiple(c,DOC=p,DATA=p/'data',INDEX=p/'feed.json',QUEUE=p/'pending.json',Client=Mock,SOURCES=[(base,'a','img')]),patch.dict(c.os.environ,BACKFILL='1'):
+                c.write(c.QUEUE,{base:{base+'a':0}})
+                c.write(p/'discovery.json',{base:{'complete':True}})
+                c.main()
+                self.assertTrue(c.read(p/'discovery.json',{})['status']['done'])
+                self.assertEqual(c.read(c.INDEX,[])[0]['count'],1)
+
+    def test_exact_page_sequences(self):
+        c1=dict(name='First',source='https://example.org',pages=['https://cdn.test/1.jpg','https://cdn.test/2.jpg'])
+        self.assertEqual(c.compact(c1)['sequence'],['https://cdn.test/',1,'.jpg',2])
+        c1['pages'].append('https://cdn.test/4.jpg')
+        self.assertEqual(c.compact(c1),c1)

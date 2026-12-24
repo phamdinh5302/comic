@@ -315,10 +315,8 @@ main .grid{grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:16px}
  main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .book-tile strong{font-size:14px}
 }
-.pages [data-unavailable] .retry:not([data-page="0"]){display:none}
-.pages [data-unavailable]{min-height:65vh}
-.pages [data-unavailable] img[data-src]{display:none}
-
+.pages .row.retry{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:14px;background:var(--bg)}
+.pages .row.retry .chapter{width:auto}
 /* Library navigation and themed covers */
 header .wrap{gap:16px;flex-wrap:wrap;padding:8px 0}
 header nav{gap:16px;flex-shrink:0}

@@ -1,4 +1,4 @@
-import {cloud} from "./cloud.js?v=17"
+import {cloud} from "./cloud.js?v=21"
 import {dressBanner} from "./seasons.js?v=20"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -83,29 +83,24 @@ for(let i=0;i<8;i++){
  mote.style.cssText=`--x:${(i*37)%100}%;--delay:-${i*3.71}s;--speed:${12+i%7*2}s;--size:${5+i%6}px`
  ambient.append(mote)
 }
-document.addEventListener('keydown',e=>{
- const k=e.key.toLowerCase()
- if(k==='f12'||((e.ctrlKey||e.metaKey)&&(e.shiftKey||e.altKey)&&['i','j','c','k'].includes(k))||((e.ctrlKey||e.metaKey)&&k==='u'))e.preventDefault()
-},true)
-for(const type of ['contextmenu','dragstart'])main.addEventListener(type,e=>{
+for(const type of ['dragstart'])main.addEventListener(type,e=>{
  if(e.target.closest('.pages,img'))e.preventDefault()
 })
 function chapterImages(c){
  if(c.drive)return `<iframe title="Nội dung chương" sandbox="allow-scripts allow-same-origin" src="https://drive.google.com/file/d/${encodeURIComponent(c.drive)}/preview${esc(c.query||'')}"></iframe>`
  return (c.drivePages||c.pages).map((page,i)=>{
  const src=c.drivePages?'https://lh3.googleusercontent.com/d/'+encodeURIComponent(page)+'=w1600':esc(page)
- return `<img decoding="async" draggable="false" data-page="${i}" referrerpolicy="no-referrer" loading="${i?'lazy':'eager'}" width="1024" height="1536" ${c.source&&i?'data-src':'src'}="${src}" alt="Trang ${i+1}">`
+ return `<img decoding="async" draggable="false" data-page="${i}" referrerpolicy="no-referrer" loading="${i?'lazy':'eager'}" width="1024" height="1536" src="${src}" alt="Trang ${i+1}">`
  }).join('')
 }
-// Only start the remaining remote requests after the first page is available.
+// Native lazy loading keeps later pages independent of the first CDN response.
 main.addEventListener('load',event=>{
  const img=event.target
- if(!img.matches?.('.pages img[data-page="0"]'))return
- const section=img.closest('section[data-source]')
- if(!section)return
- for(const next of section.querySelectorAll('img[data-src]')){
-   next.src=next.dataset.src
-   delete next.dataset.src
+ if(!img.matches?.('.pages img'))return
+ const section=img.closest('section')
+ if(section?.dataset.source){
+   section.dataset.loaded='true'
+   delete section.dataset.unavailable
  }
  reader?.schedule()
 },true)
@@ -113,24 +108,32 @@ main.addEventListener('error',event=>{
  const img=event.target
  if(!img.matches?.('.pages img'))return
  const section=img.closest('section')
- if(section?.dataset.source){
-   if(img.dataset.page==='0')section.dataset.unavailable='true'
- }
+ const row=document.createElement('div')
+ row.className='row retry'
+ row.dataset.page=img.dataset.page
  const button=document.createElement('button')
- button.className='chapter retry'
- button.dataset.page=img.dataset.page
+ button.className='chapter'
  button.textContent=img.alt+' chưa tải được · Thử lại'
  button.onclick=()=>{
-   if(section?.dataset.source&&img.dataset.page==='0'){
-     delete section.dataset.unavailable
-
-   }
    const src=img.src
    img.removeAttribute('src')
-   button.replaceWith(img)
+   row.replaceWith(img)
    img.src=src
  }
- img.replaceWith(button)
+ row.append(button)
+ if(section?.dataset.source){
+   if(!section.dataset.loaded)section.dataset.unavailable='true'
+   if(img.src.startsWith('https://')){
+     const link=document.createElement('a')
+     link.className='btn'
+     link.href=img.src
+     link.target='_blank'
+     link.rel='noopener noreferrer'
+     link.textContent='Mở ảnh trực tiếp ↗'
+     row.append(link)
+   }
+ }
+ img.replaceWith(row)
 },true)
 const perBook=18,perChapter=10
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d')
@@ -148,8 +151,8 @@ const genreNames=b=>(b.genre||'Chưa phân loại').split(/[·,;|]/).map(x=>x.tr
 const genres=new Map(Object.values(taxonomy).flat().map(g=>[norm(g),g]))
 for(const b of books)for(const g of genreNames(b))if(!genres.has(norm(g)))genres.set(norm(g),g)
 const number=new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1})
-const views=b=>cloud.ready?(cloud.total(b.id).views||0):(Number(mem['views:'+b.id])||0)
-const likes=b=>cloud.ready?(cloud.total(b.id).likes||0):(mem['like:'+b.id]?1:0)
+const localViews=b=>cloud.ready?(cloud.total(b.id).views||0):(Number(mem['views:'+b.id])||0)
+const localLikes=b=>cloud.ready?(cloud.total(b.id).likes||0):(mem['like:'+b.id]?1:0)
 function paginate(items,limit,requested,draw,container){
  const count=Math.max(1,Math.ceil(items.length/limit))
  const page=Math.min(count,Math.max(1,Math.floor(Number(requested))||1))
@@ -183,6 +186,8 @@ main.addEventListener('load',e=>{
    img.parentElement.style.setProperty('--backfill','url("'+img.src.replaceAll('"','%22')+'")')
  }
 },true)
+const views=b=>(b.importedViews||0)+localViews(b)
+const likes=b=>(b.importedLikes||0)+localLikes(b)
 function card(x){
  const count=x.count??x.chapters.length
 
@@ -396,7 +401,7 @@ function mountReader(b,initial){
      record={changed:Date.now(),j,page:lo,ratio:(line-pos.top)/Math.max(1,pos.height),top:scrollY<4,hidden:html.classList.contains('scroll-down'),name:chapters[j].name}
      clearTimeout(timer);timer=setTimeout(flush,140)
    }
-   if(continuous()&&!pages.lastElementChild.querySelector('img[data-src]')&&!pages.lastElementChild.dataset.unavailable&&last+1<chapters.length&&pages.getBoundingClientRect().bottom<innerHeight+Math.min(800,innerHeight*.8)){
+   if(continuous()&&(!pages.lastElementChild.dataset.source||pages.lastElementChild.dataset.loaded)&&!pages.lastElementChild.dataset.unavailable&&last+1<chapters.length&&pages.getBoundingClientRect().bottom<innerHeight+Math.min(800,innerHeight*.8)){
      append(last+1)
      schedule()
    }
@@ -463,7 +468,7 @@ async function render(){
  document.body.classList.toggle('inside',!!b||id==='saved')
  el('library').classList.toggle('active',id!=='saved')
  el('saved').classList.toggle('active',id==='saved')
- if(c){if(cloud.ready)cloud.hit(id);else mem['views:'+id]=views(b)+1}
+ if(c){if(cloud.ready)cloud.hit(id);else mem['views:'+id]=localViews(b)+1}
  input.value=params.get('q')||''
  filter.value=params.get('genre')||''
  filter.textContent=genres.get(filter.value)||'Thể loại'
@@ -471,15 +476,15 @@ async function render(){
  main.innerHTML=`<h2 id="listStart"></h2><div class="grid"></div>${pager}`
  drawLibrary(params.get('p'))
  }else if(!c){
- main.innerHTML=`<section class="detail" style="--art:url('${esc(b.banner||b.cover)}')"><img referrerpolicy="no-referrer" class="cover" src="${esc(b.cover)}" alt=""><article>${intro(b)}<div class="meta">${number.format(views(b))} lượt xem</div><nav><button id="like"></button>${begin(b)}<button id="favorite"></button></nav></article></section><h2 id="listStart">Danh sách chương <span>${b.chapters.length}</span></h2><div id="chapters"></div>${pager}<section id="discussion"></section>`
+ main.innerHTML=`<section class="detail" style="--art:url('${esc(b.banner||b.cover)}')"><img referrerpolicy="no-referrer" class="cover" src="${esc(b.cover)}" alt=""><article>${intro(b)}<div class="meta">${number.format(views(b))} lượt xem${b.importedFollowers?' · '+number.format(b.importedFollowers)+' theo dõi':''}</div><nav><button id="like"></button>${begin(b)}<button id="favorite"></button></nav></article></section><h2 id="listStart">Danh sách chương <span>${b.chapters.length}</span></h2><div id="chapters"></div>${pager}<section id="discussion"></section>`
  cloud.discuss(b,el("discussion"))
  const like=el('like')
  const refreshLike=()=>{
-   like.textContent=((cloud.ready?cloud.liked(id):likes(b))?'♥':'♡')+' Thích · '+likes(b)
+   like.textContent=((cloud.ready?cloud.liked(id):localLikes(b))?'♥':'♡')+' Thích · '+likes(b)
    like.setAttribute('aria-pressed',String(cloud.ready?cloud.liked(id):!!likes(b)))
 
  }
- like.onclick=async()=>{if(cloud.ready){await cloud.like(id);refreshLike();return}if(likes(b))delete mem['like:'+id];else mem['like:'+id]='1';refreshLike()}
+ like.onclick=async()=>{if(cloud.ready){await cloud.like(id);refreshLike();return}if(localLikes(b))delete mem['like:'+id];else mem['like:'+id]='1';refreshLike()}
  refreshLike()
  const fav=el('favorite')
  const refresh=()=>fav.textContent=mem[key]?'♥ Đã lưu':'♡ Lưu truyện'
