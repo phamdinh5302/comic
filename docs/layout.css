@@ -373,3 +373,29 @@ html[data-world=jade] .book-tile strong{font-family:Georgia,'Times New Roman',se
  header .brand svg{display:none}
  header nav{gap:4px}
 }
+
+/* Clip fixed source navigation while retaining native scrolling within the chapter. */
+.embedded{container-type:inline-size}
+.embedded .window{position:relative;overflow:hidden;height:calc(100vh - var(--head) - 132px);height:max(300px,calc(100dvh - var(--head) - var(--controls,132px)));background:var(--panel);--trim-bottom:56px}
+.embedded.zet{--trim-top:700px}
+.embedded.qq{--trim-top:790px}
+@container (max-width:780px){
+ .embedded .window{--trim-top:735px}
+ .qq .window{--trim-top:825px}
+}
+@container (max-width:600px){
+ .embedded .window{--trim-top:765px}
+ .qq .window{--trim-top:880px}
+}
+@container (max-width:455px){
+ .embedded .window{--trim-top:840px}
+ .qq .window{--trim-top:995px}
+}
+.embedded .window iframe{position:absolute;top:calc(-1 * var(--trim-top));width:100%;height:calc(100% + var(--trim-top) + var(--trim-bottom));border:0;max-height:none}
+.frame-tools{display:flex;align-items:center;justify-content:space-evenly;gap:4px;flex-wrap:wrap;padding:5px;background:var(--panel);font-size:15px}
+.frame-tools button,.frame-tools a{font-size:inherit;min-height:34px;display:inline-flex;align-items:center;padding:4px 7px;color:inherit;white-space:nowrap}
+.frame-tools .offset:not([hidden]),.frame-tools label{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
+.frame-tools .offset{width:100%}
+.frame-tools input{width:clamp(90px,30vw,300px);padding:0}
+.reader:has(.embedded) .inscription,.reader:has(.embedded) #progress{display:none}
+@media(max-width:560px){.frame-tools span{display:none}.frame-tools{font-size:13px;gap:2px}.frame-tools button,.frame-tools a{padding:3px}}

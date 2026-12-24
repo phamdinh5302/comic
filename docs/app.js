@@ -335,6 +335,40 @@ function chooseChapter(b,index){
  showDialog(picker)
  list.querySelector('[aria-current]')?.scrollIntoView({block:'center'})
 }
+function chapterHost(chapter){
+ if(!chapter?.source)return
+ try{
+   const u=new URL(chapter.source)
+   if(u.protocol!=='https:'||u.username||u.password||u.port)return
+   if(u.hostname==='www.zettruyen6.com'&&/^\/truyen-tranh\/[^/]+\/chuong-[\d.-]+\/?$/.test(u.pathname))return 'zet'
+   if(u.hostname==='truyenqq.com.vn'&&/^\/[^/]+\/(?:chapter|chuong)-[\d.-]+\/?$/.test(u.pathname))return 'qq'
+ }catch{}
+}
+
+function embedChapter(section,chapter,host){
+ section.classList.add('embedded',host)
+ section.innerHTML=`<div class="frame-tools">
+ <span>${host==='qq'?'TruyenQQ':'ZetTruyen'}</span>
+ <button type="button" class="adjust" aria-expanded="false">Căn khung</button>
+ <button type="button" class="native">Đọc từng ảnh</button>
+ <a href="${esc(chapter.source)}" target="_blank" rel="noopener noreferrer">Mở chương ↗</a>
+ <div class="offset" hidden><label>Ẩn phần đầu <input type="range" min="0" max="1500" step="5"></label>
+ <button type="button">Tự động</button></div></div>
+ <div class="window"><iframe title="${esc(chapter.name)}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="camera 'none'; microphone 'none'; geolocation 'none'; autoplay 'none'" src="${esc(chapter.source)}"></iframe></div>`
+ const offset=section.querySelector('.offset'),range=offset.querySelector('input')
+ const win=section.querySelector('.window')
+ const adjust=section.querySelector('.adjust')
+ const sync=()=>range.value=Math.round(-parseFloat(getComputedStyle(win.firstElementChild).top))
+ adjust.onclick=()=>{
+   offset.hidden=!offset.hidden
+   adjust.setAttribute('aria-expanded',String(!offset.hidden))
+   sync()
+ }
+ range.oninput=()=>win.style.setProperty('--trim-top',range.value+'px')
+ offset.querySelector('button').onclick=()=>{win.style.removeProperty('--trim-top');sync()}
+ section.querySelector('.native').onclick=()=>{mem['imageMode:'+host]='direct';render()}
+}
+
 function mountReader(b,initial){
  const id=b.id,key=cloud.scope('place:'+id),chapters=b.chapters
  let saved
@@ -357,7 +391,19 @@ function mountReader(b,initial){
    const chapter=chapters[j]
    const section=document.createElement('section')
    section.dataset.chapter=j
+   const host=chapterHost(chapter)
+   if(host&&mem['imageMode:'+host]!=='direct'){
+     embedChapter(section,chapter,host)
+   }else{
    section.innerHTML=(pages.childElementCount?`<div class="divider">${esc(chapter.name)}</div>`:'')+chapterImages(chapter)
+   if(host){
+     const toggle=document.createElement('button')
+     toggle.className='chapter'
+     toggle.textContent='Đọc cả chương trong khung'
+     toggle.onclick=()=>{delete mem['imageMode:'+host];render()}
+     section.prepend(toggle)
+   }
+   }
    if(chapter.source)section.dataset.source='external'
    pages.append(section)
    footer()
@@ -387,6 +433,13 @@ function mountReader(b,initial){
    while(section.nextElementSibling&&section.nextElementSibling.getBoundingClientRect().top<=line)section=section.nextElementSibling
    const j=Number(section.dataset.chapter)
    activate(j)
+   if(section.classList.contains('embedded')){
+     if(!record||record.j!==j){
+       record={changed:Date.now(),j,page:0,ratio:0,top:true,hidden:false,name:chapters[j].name}
+       flush()
+     }
+     return
+   }
    const rect=section.getBoundingClientRect()
    el('progress').style.transform='scaleX('+Math.max(0,Math.min(1,(innerHeight-rect.top)/rect.height))+')'
    const nodes=section.querySelectorAll('[data-page]')
@@ -419,9 +472,22 @@ function mountReader(b,initial){
  }
  append(initial)
  activate(initial)
- const observer=new ResizeObserver(schedule)
+ const tools=pages.querySelector('.frame-tools')
+ const controls=main.querySelector('.bar')
+ const observer=new ResizeObserver(()=>{
+   if(tools)pages.style.setProperty('--controls',(controls.offsetHeight+tools.offsetHeight)+'px')
+   schedule()
+ })
+ if(tools){observer.observe(tools);observer.observe(controls)}
  observer.observe(pages)
  function restore(){
+   if(pages.firstElementChild.classList.contains('embedded')){
+     const bar=main.querySelector('.bar')
+     const top=bar.getBoundingClientRect().top+scrollY-parseFloat(getComputedStyle(bar).top)
+     window.scrollTo(0,Math.max(0,top))
+     anchor=scrollY
+     reveal()
+   }
    const target=saved?.j===initial&&saved.name===chapters[initial].name&&!saved.top?pages.querySelector('[data-page="'+saved.page+'"]'):null
    if(target){
      const r=target.getBoundingClientRect()
