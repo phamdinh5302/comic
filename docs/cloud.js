@@ -7,7 +7,7 @@ const button=(label,action)=>{
  return a
 }
 const check=({data,error})=>{if(error)throw error;return data}
-let db,user,admin=false,edits=[],books=[],stats={},mine={},pending={}
+let googleEnabled=false,db,user,admin=false,edits=[],books=[],stats={},mine={},pending={}
 const scope=key=>(user?'account:'+user.id+':':'')+key
 const requireUser=()=>{
  if(user)return true
@@ -18,16 +18,26 @@ async function init(){
  try{
   const config=await fetch('cloud-config.json',{cache:'no-store'}).then(r=>r.json())
   if(!config.url||!config.publishableKey)return
-  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.8?bundle')
+  const {createClient}=await import('./vendor/supabase-2.121.0.js')
   db=createClient(config.url,config.publishableKey,{auth:{flowType:'pkce'}})
+  const settings=fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.publishableKey}}).then(r=>r.json()).catch(()=>({}))
+  const totals=db.rpc('comic_totals').then(r=>r)
+  const updates=db.from('comic_edits').select('*').then(r=>r)
   user=check(await db.auth.getSession()).session?.user
   if(user){
-   const [roles,history,votes]=await Promise.all(['comic_admins','comic_positions','comic_votes'].map(t=>db.from(t).select('*').then(check)))
-   admin=roles.length>0
+   const [roles,history,votes]=await Promise.all([
+    db.rpc('comic_claim_admin').then(check),
+    db.from('comic_positions').select('*').then(check),
+    db.from('comic_votes').select('*').then(check)
+   ])
+   admin=roles===true
    for(const row of history){
     const key=scope('place:'+row.book)
     let local
     try{local=JSON.parse(localStorage[key])}catch{}
+    if(local?.changed>row.changed){
+     check(await db.from('comic_positions').upsert({book:row.book,user_id:user.id,position:local,changed:local.changed}))
+    }
     if(!local||row.changed>=(local.changed||0)){
      localStorage[key]=JSON.stringify(row.position)
      localStorage[scope('last'+row.book)]=row.position.j
@@ -35,8 +45,9 @@ async function init(){
    }
    for(const v of votes)mine[v.book]=v
   }
-  edits=check(await db.from('comic_edits').select('*'))
-  for(const s of check(await db.rpc('comic_totals')))stats[s.book]=s
+  edits=check(await updates)
+  googleEnabled=!!(await settings).external?.google
+  for(const s of check(await totals))stats[s.book]=s
   el('account').hidden=false
   el('account').textContent=user?'Tài khoản':'Đăng nhập'
   el('account').onclick=profile
@@ -76,8 +87,18 @@ function profile(){
  const box=el('profile')
  box.replaceChildren()
  if(!user){
-  box.append(button('Đăng nhập bằng Google',async()=>{
+  if(googleEnabled)box.append(button('Đăng nhập bằng Google',async()=>{
    check(await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}))
+  }))
+  const email=document.createElement('input')
+  email.type='email'
+  email.placeholder='Email của bạn'
+  email.autocomplete='email'
+  const note=text('p','Nhận liên kết đăng nhập qua email.')
+  box.append(note,email,button('Gửi liên kết đăng nhập',async()=>{
+   if(!email.value.trim()||!email.reportValidity())return
+   check(await db.auth.signInWithOtp({email:email.value.trim(),options:{emailRedirectTo:location.origin+location.pathname}}))
+   note.textContent='Kiểm tra email và mở liên kết trong trình duyệt này.'
   }))
  }else{
   box.append(text('p',user.email))

@@ -1,0 +1,100 @@
+/* lora-vietnamese-wght-normal */
+@font-face {
+  font-family: 'Lora Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(fonts/lora-vietnamese-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+/* lora-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Lora Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(fonts/lora-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* lora-latin-wght-normal */
+@font-face {
+  font-family: 'Lora Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(fonts/lora-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}html[data-world=jade]{--face:'Lora Variable',Georgia,serif;--ornament:url(auspice.svg);--trim:var(--gold)}
+html[data-world=orbit]{--face:Space,system-ui;--ornament:url(flux.svg);--trim:#38b8eb}
+html[data-world] body,html[data-world] body *:not(svg):not(path){font-family:var(--face)!important}
+html[data-world] :is(h1,h2,.brand,button,.btn,small,.book-tile strong,#realm){letter-spacing:normal}
+html[data-world] header{background:linear-gradient(110deg,var(--panel),var(--bg));box-shadow:0 1px var(--line),0 3px 14px #0722350a}
+header:after,header:before{content:"";position:absolute;width:clamp(74px,11vw,165px);height:34px;bottom:-15px;background:var(--ornament) center/contain no-repeat;pointer-events:none}
+header:after{right:0;transform:scaleX(-1)}
+header .wrap{width:min(94%,1330px);gap:clamp(10px,1.7vw,30px)}
+html[data-world] .brand{font-size:clamp(21px,2.1vw,29px);white-space:nowrap;gap:8px;line-height:1.25}
+html[data-world] .brand svg{color:var(--accent);width:46px}
+header nav{gap:clamp(8px,1.4vw,26px);border-left:1px solid var(--line);padding-left:20px}
+html[data-world] header nav :is(a,#account,#genre){font-size:15px;font-weight:600;line-height:1.35}
+header nav button:is(#genre,#account){background:none;border:0;padding:6px 0;color:var(--ink);width:auto;height:auto}
+#genre:after{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(45deg);margin:-3px 3px 0 0}
+#findBook{position:relative;max-width:310px;margin-left:auto}
+#findBook svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;color:var(--muted);pointer-events:none}
+header #findBook #search{padding:0 12px 0 40px;font-size:14px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+header .controls{gap:5px;margin-left:0}
+html[data-world] header .controls button:is(#motion,#prefs,#theme){background:none;border:0;box-shadow:none}
+html[data-world] .controls button:hover,header nav button:hover{color:var(--accent);background:var(--line)}
+html[data-world=jade] #realm{font-size:clamp(44px,6.3vw,104px);font-style:italic;line-height:1.18}
+html[data-world=orbit] #realm{font-style:italic}
+html[data-world] main #listStart{display:flex;align-items:center;justify-content:center;gap:14px;background:none;box-shadow:none;font-size:clamp(20px,2.25vw,32px);margin:0;padding:22px 0;text-align:center}
+html[data-world] main #listStart:before,html[data-world] main #listStart:after{content:"";display:block;flex:0 1 155px;min-width:28px;max-width:19vw;height:32px;background:var(--ornament) center/contain no-repeat;box-shadow:none;transform:none;border:0;position:static}
+html[data-world] main #listStart:after{transform:scaleX(-1)}
+body:not(.reading) main.wrap{padding:0 clamp(12px,2vw,32px) 36px;background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:20px;margin-top:8px}
+main .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:clamp(12px,1.5vw,22px)}
+html[data-world] main .book-tile{padding:0;gap:0;contain:layout paint;transition:transform .23s ease,border-color .23s;isolation:isolate}
+html[data-world=jade] main .book-tile{background:linear-gradient(155deg,var(--panel) 65%,#c1995012),var(--panel);border:1px solid var(--line);border-radius:14px 14px 5px 5px;box-shadow:0 5px 15px #1125100e}
+html[data-world=orbit] main .book-tile{border:1px solid var(--line);background:linear-gradient(145deg,#1267ce16,transparent 55%,#1ab6fb16),var(--panel);box-shadow:inset 0 -2px #23ace8}
+html[data-world] main .book-tile img{border-radius:0;width:100%;aspect-ratio:2/3;object-fit:contain;display:block;background:color-mix(in srgb,var(--panel) 90%,var(--ink))}
+html[data-world] main .book-tile strong{font-size:clamp(15px,1.2vw,18px);font-weight:650;margin:12px 12px 5px;line-height:1.38;min-height:0;overflow-wrap:anywhere}
+html[data-world] main .book-tile small{font-size:13px;line-height:1.5;margin:0 12px 8px;font-weight:500}
+html[data-world] main .book-tile .stats{font-size:13px;margin:auto 12px 0;border-top:1px solid var(--line);padding:8px 0 10px;align-items:center;gap:13px}
+.stats span{display:flex;align-items:center;gap:5px}
+.stats svg{width:16px;height:16px}
+.book-tile:after{content:"";position:absolute;right:-2px;bottom:5px;width:34%;height:23px;background:var(--ornament) center/contain no-repeat;transform:scaleX(-1);opacity:.8;pointer-events:none}
+html[data-world] main .btn.primary{position:relative;padding-inline:23px}
+html[data-world] .btn.primary:after{content:"";position:absolute;pointer-events:none;inset:auto 0 1px auto;width:29px;height:12px;background:var(--ornament) right center/auto 100% no-repeat}
+html[data-world=jade] main .btn.primary{border-radius:28px;box-shadow:inset 0 0 0 1px #c29b54}
+html[data-world=orbit] main .btn.primary{background:linear-gradient(115deg,#a8eeff,#50b5fc);color:#071d39}
+html[data-world] .reader .bar .btn.primary{padding-inline:12px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ html:not(.still) main .book-tile:is(:hover,:focus-visible){transform:translateY(-5px);border-color:var(--trim)}
+ html:not(.still) .book-tile:after{transition:transform .3s,opacity .3s}
+ html:not(.still) .book-tile:hover:after{transform:translateX(-6px) scaleX(-1);opacity:1}
+ html:not(.still) .btn:hover{transform:translateY(-1px)}
+}
+@media(max-width:1120px){
+ header .wrap{flex-wrap:wrap;justify-content:space-between}
+ header .controls{margin-left:auto}
+ header nav{padding-left:0;border:0}
+ #findBook{max-width:none;min-width:135px}
+}
+@media(max-width:760px){
+ header .wrap{grid-template-columns:1fr auto;gap:4px 8px;padding:6px 0}
+ header nav{width:100%;justify-content:space-between;gap:5px}
+ header #findBook{width:100%;margin:0}
+ header #findBook #search{font-size:16px}
+ html[data-world] header nav :is(a,#account,#genre){font-size:13px;min-height:32px}
+ html[data-world] header .brand{font-size:20px}
+ html[data-world] header .brand svg{width:31px}
+ html[data-world] header .controls button:is(#motion,#prefs,#theme,#jade,#orbit){width:33px;height:36px}
+ html[data-world] main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ html[data-world] main .book-tile strong{margin:9px 9px 4px}
+ html[data-world] main .book-tile small{margin-inline:9px;font-size:12px}
+ body:not(.reading) main.wrap{width:96%;padding-inline:10px}
+ html[data-world] main #listStart{gap:7px;padding:16px 0}
+ html[data-world] main #listStart:before,html[data-world] main #listStart:after{max-width:13vw}
+ .book-tile:after{width:27%}
+}
+@media(max-width:365px){html[data-world] header .brand{font-size:17px}header .controls{gap:1px}}

@@ -1,4 +1,4 @@
-import {cloud} from "./cloud.js?v=16"
+import {cloud} from "./cloud.js?v=17"
 import {dressBanner} from "./seasons.js?v=11"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -7,7 +7,8 @@ const jsonFile=async path=>{
  if(!r.ok)throw Error(path)
  return r.json()
 }
-const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('feed.json').catch(()=>[]),jsonFile('genres.json').catch(()=>({})),cloud.init()])
+const connection=cloud.init()
+const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('feed.json').catch(()=>[]),jsonFile('genres.json').catch(()=>({}))])
 const el=id=>document.getElementById(id), html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let scene, loading=false, paused=reduced.matches||mem.pause==='true'
@@ -19,7 +20,7 @@ function animate(){
  if(el('motion').dataset.paused!==String(paused)){el('motion').textContent=paused?'▷':'Ⅱ';el('motion').dataset.paused=paused}
  el('motion').title=paused?'Bật hiệu ứng':'Tạm dừng hiệu ứng'
  el('motion').setAttribute('aria-label',el('motion').title)
- if(scene)scene.run(play)
+ if(scene)scene.run(play&&innerWidth>=900)
  else if(play&&!loading&&innerWidth>=900&&!navigator.connection?.saveData){
  const probe=document.createElement('canvas').getContext('webgl2')
  if(!probe){loading=true;return}
@@ -142,6 +143,8 @@ for(const b of feed){
  seen.add(titleKey(b))
  books.push(b)
 }
+if(location.hash.length>1||location.search.includes('code='))await connection
+const initialized=cloud.ready
 cloud.apply(books)
 const genreNames=b=>(b.genre||'Chưa phân loại').split(/[·,;|]/).map(x=>x.trim()).filter(Boolean)
 const genres=new Map(Object.values(taxonomy).flat().map(g=>[norm(g),g]))
@@ -178,7 +181,7 @@ function card(x){
  <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt="">
  <strong>${esc(x.name)}</strong>
  <small>${count?count+' chương':'Sắp ra mắt'} · ${esc(genreNames(x)[0])}</small>
- <small class="stats"><span>◉ ${number.format(views(x))}</span><span>♡ ${number.format(likes(x))}</span>${cloud.total(x.id).rating?'★ '+cloud.total(x.id).rating:''}</small></a>`
+ <small class="stats"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>${number.format(views(x))}</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21L3 12C-3 3 8 0 12 6C16 0 27 3 21 12Z"/></svg>${number.format(likes(x))}</span>${cloud.total(x.id).rating?'★ '+cloud.total(x.id).rating:''}</small></a>`
 }
 main.addEventListener('error',e=>{
  if(e.target.matches?.('.book-tile img,.detail .cover')&&!e.target.src.endsWith('/mountains.svg'))e.target.src='mountains.svg'
@@ -460,6 +463,13 @@ async function render(){
  reader?.restore()
  animate()
 }
+connection.then(()=>{
+ if(!cloud.ready||initialized)return
+ cloud.apply(books)
+ for(const b of books)for(const g of genreNames(b))if(!genres.has(norm(g)))genres.set(norm(g),g)
+ if(main.querySelector('.grid'))drawLibrary(new URLSearchParams(location.hash.split('?')[1]).get('p'))
+ else if(!reader)render()
+})
 window.onhashchange=render
 window.addEventListener('resize',animate)
 render()
