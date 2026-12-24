@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="360" viewBox="0 0 24 360">
+<defs>
+<linearGradient id="jade"><stop stop-color="#153f36"/><stop offset=".18" stop-color="#518e73"/><stop offset=".38" stop-color="#b4dfb8"/><stop offset=".55" stop-color="#79b794"/><stop offset=".85" stop-color="#256654"/><stop offset="1" stop-color="#0b423c"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#906236"/><stop offset=".32" stop-color="#ffedaf"/><stop offset=".7" stop-color="#c69049"/><stop offset="1" stop-color="#754921"/></linearGradient>
+<g id="knot"><path d="M0 0h24v5H0zm0 9h24v2H0z" fill="url(#metal)"/><path d="M3 17v21l9 9 9-9V17l-9 9zM3 18l9-6 9 6M7 27l5 5 5-5v9l-5 5-5-5z" stroke="#f1d495" fill="#175144"/></g>
+</defs>
+<path fill="url(#jade)" d="M0 0h24v360H0z"/>
+<path d="M7 0Q22 84 4 148T18 360M17 0Q1 127 14 200T3 360" fill="none" stroke="#fff9d6" opacity=".12" stroke-width="5"/>
+<path d="M1 0v360M23 0v360M4 55v250m16 0V55" stroke="#e1b978" opacity=".85"/>
+<use href="#knot"/><use href="#knot" transform="translate(24 360) rotate(180)"/>
+<path d="M12 67v94l-9 19 9 19 9-19-9-19m0 38v94" stroke="#fbdf9b" fill="#276856"/>
+<path d="M12 169l5 11-5 11-5-11Z" fill="#d9f8cd"/>
+</svg>

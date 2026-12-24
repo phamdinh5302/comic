@@ -109,7 +109,7 @@ header{position:sticky;top:0;z-index:10;box-shadow:0 1px 0 var(--line)}
 .pages:before,.pages:after{content:"";position:absolute;top:0;bottom:0;width:var(--edge-size);pointer-events:none;background:var(--rail) center top/100% auto repeat-y}
 .pages:before{right:100%}
 .pages:after{left:100%;transform:scaleX(-1)}
-[data-world=jade] .reader{--rail:url(jade-rail.svg);--scroll:#fbf3dfeF;--rim:#bc9452;--stamp:#18614e}
+[data-world=jade] .reader{--rail:url(jade-rail.svg?v=13);--scroll:#fbf3dfeF;--rim:#bc9452;--stamp:#18614e}
 [data-world=jade][data-time=night] .reader{--scroll:#0e302f;--rim:#c79e61;--stamp:#f0d799}
 [data-world=jade] .reader :is(.bar,.foot){background:linear-gradient(90deg,#76bc931f,transparent 28%,transparent 72%,#76bc931f),linear-gradient(var(--scroll),var(--scroll)),var(--panel);border:1px solid var(--rim);outline:1px solid var(--rim);outline-offset:-6px}
 [data-world=jade] .reader .bar{border-radius:16px 16px 3px 3px;box-shadow:0 3px 0 #255a48,0 6px 18px #09281c40}
@@ -118,8 +118,13 @@ header{position:sticky;top:0;z-index:10;box-shadow:0 1px 0 var(--line)}
 [data-world=jade] .inscription{color:var(--stamp);font:700 21px/1.05 ThuPhap,serif}
 .jade-mark:before,.jade-mark:after{content:"◆";font:12px Georgia;color:var(--rim);margin:0 10px}
 [data-world=jade] .orbit-mark,[data-world=orbit] .jade-mark{display:none}
-[data-world=orbit] .reader{--rail:url(orbit-rail.svg?v=12)}
-html.still[data-world=orbit] .reader{--rail:url(orbit-rail-static.svg)}
+[data-world=orbit] .reader{--rail:url(orbit-rail.svg?v=13)}
+html.still[data-world=orbit] .reader{--rail:url(orbit-rail-static.svg?v=13)}
+html.still[data-world=jade] .reader{--rail:url(jade-rail-static.svg)}
+@media(prefers-reduced-motion:reduce){
+ html[data-world=orbit] .reader{--rail:url(orbit-rail-static.svg?v=13)}
+ html[data-world=jade] .reader{--rail:url(jade-rail-static.svg)}
+}
 [data-world=orbit] .reader :is(.bar,.foot){color:#e6fbff;background:linear-gradient(135deg,#233e60,#07172b 45%,#112e4c);border:1px solid #59cfea;box-shadow:inset 0 0 0 4px #0c1a2e,inset 0 0 0 5px #32759e,0 4px 18px #00172559}
 [data-world=orbit] .reader .bar{border-radius:10px 10px 0 0}
 [data-world=orbit] .reader .foot{border-radius:0 0 10px 10px}
@@ -131,7 +136,7 @@ body:not(.inside) #vista{height:clamp(380px,41.6vw,940px)}
 @media(max-width:850px){
  body:not(.inside) #vista{height:clamp(255px,76vw,510px)}
  .reading main{width:100%}
- :root{--edge-size:6px}
+ :root{--edge-size:clamp(9px,2.4vw,14px)}
  .reader .bar{padding:9px 14px 14px;gap:8px}
  .reader .foot{padding:15px 14px}
  .reading .bar:before{display:none}
@@ -143,7 +148,6 @@ body:not(.inside) #vista{height:clamp(380px,41.6vw,940px)}
  .reader .bar .btn,.reader .bar select{min-height:42px}
 }
 @media(max-width:480px){
- :root{--edge-size:0px}
  .reader .bar{gap:6px;padding:9px 12px 13px}
  .reader .bar .btn{font-size:13px;padding:6px 8px}
  .reader .back:before,.reader .back:after{width:12%}
@@ -205,9 +209,7 @@ dialog section{padding:20px;display:flex;flex-direction:column;max-height:84dvh}
 [data-season="3"] #ambient i{background:white;border-radius:50%;width:5px;height:5px;box-shadow:0 0 6px #bae6ff}
 .reading .back{background:linear-gradient(90deg,transparent,var(--panel) 32%,var(--panel) 68%,transparent)}
 /* Illumination stays on the edges of the frame. */
-[data-world=jade] .pages:before,[data-world=jade] .pages:after{animation:jadeLight 4s ease-in-out infinite alternate}
 [data-world=jade] .inscription .jade-mark{animation:jadeText 4s ease-in-out infinite alternate}
-@keyframes jadeLight{from{filter:brightness(1);box-shadow:0 0 8px #68fcc055}to{filter:brightness(1.42) saturate(1.45);box-shadow:0 0 22px #4ff3bbce,inset 0 0 10px #bcffdf}}
 @keyframes jadeText{to{text-shadow:0 0 8px #65fac5,0 0 15px #1fb887}}
 .reader .bar:after{content:"";position:absolute;pointer-events:none;top:4px;left:8%;width:84%;height:2px;background:linear-gradient(90deg,transparent 36%,#a4ffed 50%,transparent 64%);background-size:210% 100%;animation:shine 4.8s linear infinite}
 [data-world=orbit] .reader .bar:after{background-image:linear-gradient(90deg,transparent 40%,#32baff 49%,white 51%,transparent 52%);animation-duration:2.9s}
@@ -278,15 +280,6 @@ body.reading #ambient:before{opacity:.89}
 html #ambient:before,html .reading #ambient:before,#land{filter:none}
 #vista:after,[data-world=orbit] #weather{background:none}
 html #ambient:after{display:none}
-html[data-world] .pages:before,html[data-world] .pages:after{animation:none}
-[data-world=jade] .reading #ambient:after{
- display:block;inset:0 auto auto 50%;width:min(95%,874px);height:120px;
- translate:-50% 0;opacity:.95;animation:railPass 9s linear infinite;
- background:linear-gradient(transparent,#9affdf,transparent) left/4px 100% no-repeat,
- linear-gradient(transparent,#9affdf,transparent) right/4px 100% no-repeat;
- filter:drop-shadow(0 0 7px #02ffc0)
-}
-@keyframes railPass{from{transform:translateY(-120px)}to{transform:translateY(100vh)}}
 #weather:after{content:"";position:absolute;left:37%;top:82%;width:16%;height:5px;border-bottom:2px solid #fff9;border-radius:50%;animation:waterGlint 6s ease-in-out infinite alternate}
 @keyframes waterGlint{from{transform:scaleX(.4);opacity:.1}to{transform:translateX(65%) scaleX(1.2);opacity:.8}}
 [data-world=orbit] #weather:after{left:-80px;top:39%;width:70px;height:3px;background:linear-gradient(90deg,transparent,#fff);box-shadow:6px 0 8px #70ddff;animation:flyby 16s linear infinite}

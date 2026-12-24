@@ -10,4 +10,24 @@
 <use href="#knot"/><use href="#knot" transform="translate(24 360) rotate(180)"/>
 <path d="M12 67v94l-9 19 9 19 9-19-9-19m0 38v94" stroke="#fbdf9b" fill="#276856"/>
 <path d="M12 169l5 11-5 11-5-11Z" fill="#d9f8cd"/>
+<defs>
+  <linearGradient id="pulse" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="360" spreadMethod="repeat">
+    <stop stop-color="#16ffb0" stop-opacity="0"/>
+    <stop offset=".64" stop-color="#16ffb0" stop-opacity="0"/>
+    <stop offset=".91" stop-color="#16ffb0" stop-opacity=".62"/>
+    <stop offset=".96" stop-color="#efffff"/>
+    <stop offset="1" stop-color="#16ffb0" stop-opacity="0"/>
+    <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="0 360" dur="6.8s" repeatCount="indefinite"/>
+  </linearGradient>
+</defs>
+<defs>
+  <g id="veins" fill="none" stroke="url(#pulse)" stroke-linejoin="round">
+    <path d="M4 55V305M20 55V305M12 67V161L3 180L12 199L21 180L12 161M12 199V293"/>
+    <path d="M3 17v21l9 9 9-9V17l-9 9zM3 18l9-6 9 6M7 27l5 5 5-5v9l-5 5-5-5z
+             M21 343v-21l-9-9-9 9v21l9-9zM21 342l-9 6-9-6M17 333l-5-5-5 5v-9l5-5 5 5z"/>
+  </g>
+</defs>
+<use href="#veins" stroke-width="6" opacity=".32"/>
+<use href="#veins" stroke-width="2.2"/>
+<path d="M12 169l5 11-5 11-5-11Z" fill="url(#pulse)"/>
 </svg>
