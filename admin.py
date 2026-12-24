@@ -120,6 +120,8 @@ def publish():
     git('add','--',*paths)
     if git('diff','--cached','--name-only','--',*paths).stdout:
         git('commit','-m','Cập nhật chương truyện','--',*paths)
+    # Scheduled catalog commits can advance main between manual publishes.
+    git('pull','--rebase','origin','main')
     git('push','origin','main')
     return 'Đã đẩy lên GitHub. Chờ Pages cập nhật.'
 
