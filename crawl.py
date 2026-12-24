@@ -93,7 +93,7 @@ class Client:
         self.rules = RobotFileParser()
         self.rules.parse(self.get(urljoin(base,'/robots.txt'),True).splitlines())
         self.delay = max(1.5,self.rules.crawl_delay(AGENT) or 0)
-    def get(self, url, robots=False):
+    def get(self, url, robots=False, xml=False):
         if urlsplit(url).netloc != urlsplit(self.base).netloc or not url.startswith('https://'):
             raise ValueError('unexpected host')
         if not robots:
@@ -101,7 +101,7 @@ class Client:
                 raise ValueError('robots exclusion')
             time.sleep(self.delay)
         with self.session.get(url,timeout=20,allow_redirects=False,stream=True) as r:
-            if r.status_code!=200 or (not robots and 'text/html' not in r.headers.get('Content-Type','')):
+            if r.status_code!=200 or (not robots and ('xml' if xml else 'text/html') not in r.headers.get('Content-Type','')):
                 raise ValueError('HTTP '+str(r.status_code))
             return r.content.decode('utf8',errors='replace')
     def html(self,url):
@@ -115,11 +115,47 @@ def genre_list(s):
             labels.setdefault(slug[1],clean(a))
     return list(labels.values())
 
+def archive(client, home, pending, catalog, cursor):
+    """Keep an independent cursor per source, resuming at the next public listing."""
+    base=client.base
+    if 'zettruyen6' in base:
+        if time.time()-cursor.get('scanned',0)<7*86400:
+            return
+        index=client.get(urljoin(base,'sitemap.xml'),xml=True)
+        maps=re.findall(r'<loc>(https://www\.zettruyen6\.com/sitemap-comic-\d+\.xml)</loc>',index)
+        if not maps: raise ValueError('no public comic sitemap')
+        for link in maps:
+            data=client.get(link,xml=True)
+            for url in re.findall(r'<loc>(https://www\.zettruyen6\.com/truyen-tranh/[^/?<]+)</loc>',data):
+                if url not in catalog:
+                    pending.setdefault(url,0)
+        cursor['scanned']=int(time.time())
+    elif 'truyenqq' in base:
+        paths=list(dict.fromkeys(urlsplit(a['href']).path for a in home.select('a[href*="/the-loai/"]')))
+        if not paths:return
+        for _ in range(int(os.getenv('LIST_BUDGET','10'))):
+            i=cursor.get('genre',0)%len(paths)
+            page=cursor.get('page',1)
+            url=urljoin(base,paths[i])+('' if page==1 else f'?page={page}')
+            listing=client.html(url)
+            for a in listing.select('h3 a[href]'):
+                if not re.fullmatch('/[a-z0-9-]+',a['href']):continue
+                title=urljoin(base,a['href'])
+                if title not in catalog:
+                    pending.setdefault(title,0)
+            if listing.select_one(f'.pagination a[href$="?page={page+1}"]'):
+                cursor.update(genre=i,page=page+1)
+            else:
+                cursor.update(genre=(i+1)%len(paths),page=1)
+                if i+1==len(paths):break
+
 def main():
     DATA.mkdir(exist_ok=True)
     manual = read(DOC/'books.json',[])
     feed = read(INDEX,[])
     queued = read(QUEUE,{})
+    progress = QUEUE.with_name('discovery.json')
+    cursors = read(progress,{})
     known = {key(b['name']):b.get('source') for b in feed+manual}
     catalog = {b['source']:b for b in feed}
     ok = 0
@@ -143,6 +179,15 @@ def main():
                 old = catalog.get(url)
                 if not old or latest>old['last']:
                     pending[url] = latest
+            if hasattr(client,'base'):
+                try:
+                    archive(client,home,pending,catalog,cursors.setdefault(base,{}))
+                except ValueError as exc:
+                    if str(exc).startswith(('HTTP 403','HTTP 429','HTTP 5')): raise
+                    print('Archive skipped',base,exc)
+                write(progress,cursors)
+                write(QUEUE,queued)
+                print(base,'queued',len(pending),flush=True)
             limit = int(os.getenv('CHAPTER_BUDGET','120'))
             details = int(os.getenv('DETAIL_BUDGET','24'))
             # Resume partial titles and periodically revisit titles missing from the front page.
@@ -155,6 +200,20 @@ def main():
                 if old: return 1
                 return 2
             order = sorted(pending,key=lambda u:(priority(u),pending[u] if os.getenv('SEED') else 0))
+            # Alternate archive work and updates so a long series cannot starve new titles.
+            changes=[u for u in order if u in catalog]
+            unseen=[u for u in order if u not in catalog]
+            # Mix new front-page releases with older discoveries.
+            latest_new=[u for u in unseen if u in fresh]
+            backlog=[u for u in unseen if u not in fresh]
+            unseen=[]
+            for i in range(max(len(latest_new),len(backlog))):
+                if i<len(latest_new): unseen.append(latest_new[i])
+                if i<len(backlog): unseen.append(backlog[i])
+            order=[]
+            for i in range(max(len(changes),len(unseen))):
+                if i<len(changes):order.append(changes[i])
+                if i<len(unseen):order.append(unseen[i])
             for url in order:
                 if limit<=0 or details<=0: break
                 # Rotate a stalled URL behind other work for the next run.
@@ -173,11 +232,16 @@ def main():
                     if old and len(chapters)!=old['count']: raise ValueError('chapter file mismatch')
                     last = old['last'] if old else -1
                     before = len(chapters)
+                    stop=None
                     for num,link in links:
                         if num<=last: continue
-                        if limit<=0: break
+                        if limit<=0 or len(chapters)-before>=int(os.getenv('PER_TITLE','25')): break
                         limit-=1
-                        chapter = client.html(link)
+                        try:
+                            chapter = client.html(link)
+                        except (requests.RequestException,ValueError) as err:
+                            stop=err
+                            break
                         canonical = chapter.select_one('link[rel="canonical"]')
                         if 'zettruyen6.com' in base and canonical and canonical.get('href','').rstrip('/')!=link.rstrip('/'):
                             break
@@ -196,6 +260,8 @@ def main():
                         catalog[url]=item
                         print(meta['name'],len(chapters),len(links),flush=True)
                         if last>=links[-1][0]: del pending[url]
+                        else: pending[url]=links[-1][0]
+                    if stop:raise stop
                 except ValueError as e:
                     print(url,e)
                     if str(e).startswith(('HTTP 403','HTTP 429','HTTP 5')): break
@@ -204,6 +270,7 @@ def main():
             print(base,e)
         write(INDEX,sorted(catalog.values(),key=lambda b:-b['updated']))
         write(QUEUE,queued)
+        if cursors:write(progress,cursors)
     if not ok: raise SystemExit('No source available')
 
 if __name__=='__main__':

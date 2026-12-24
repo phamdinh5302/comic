@@ -97,7 +97,31 @@ export function atmosphere(host){
      if(s>.88){c.fillRect(x-3*r,y-.32,6*r,.64);c.fillRect(x-.32,y-4*r,.64,8*r)}
    }
    c.globalAlpha=1
-   fleet(c,t,n)
+   const season=Number(document.documentElement.dataset.season)
+   c.save()
+   const tint=['#ff8ade','#ffe280','#ff9854','#96eeff'][season]
+   c.strokeStyle=tint
+   c.globalAlpha=n?.68:.46
+   if(season===0){
+     for(let i=0;i<3;i++){
+       const a=t*.52+i*2.09
+       c.beginPath();c.arc(678,100,67+i*6,a,a+1.25);c.stroke()
+     }
+   }else if(season===3){
+     c.translate(725,124);c.rotate(.4*Math.sin(t*.7))
+     const beam=c.createLinearGradient(0,0,-280,0)
+     beam.addColorStop(0,'#bcffffaa');beam.addColorStop(1,'#8dedff00')
+     c.fillStyle=beam;c.beginPath();c.moveTo(0,0);c.lineTo(-280,-20);c.lineTo(-280,22);c.fill()
+   }else{
+     for(let i=0;i<22;i++){
+       const k=(t*(season===1?.19:.33)+i*.618)%1
+       const x=season===1?840-k*440:i*97%830,y=season===1?i*71%320:334-k*210
+       c.globalAlpha=.8*Math.sin(k*Math.PI)
+       c.beginPath();c.moveTo(x,y);c.lineTo(x+(season===1?32:3),y+4);c.stroke()
+     }
+   }
+   c.restore()
+   fleet(c,t*[.8,1.2,1,.62][season],n,tint)
    for(let i=0;i<2;i++){
      const k=((t+i*3.9)%7.8)/1.55
      if(k>1)continue
@@ -169,7 +193,7 @@ export function atmosphere(host){
      c.clearRect(0,0,w,h);c.save()
      c.translate(-sw*u.offset.value.x,(h-sh)/2)
      c.scale(sw/800,sh/333)
-     lake(c,t,u.jade.value,u.night.value)
+     if(u.jade.value) lake(c,t,true,u.night.value)
      if(u.jade.value)mountains(t,u.night.value)
      else space(t,u.night.value)
      c.restore()
@@ -203,14 +227,14 @@ function cranes(c,t,night){
 const hull=new Path2D('M-26 -9L-9 -4L19 -1L28 2L-7 6L-18 4Z')
 const deck=new Path2D('M-26 -9L-9 -4L17 -1L27 2L-12 1Z')
 const fin=new Path2D('M-6 0L-21 8L8 3Z')
-function fleet(c,t,n){
+function fleet(c,t,n,tint){
  for(let i=0;i<3;i++){
   const u=(t*(.065+i*.019)+.27+i*.31)%1
   const x=1060*u-110,y=43+i*40-20*u+9*Math.sin(u*6+i)
   c.save();c.translate(x,y);c.scale(.46+i*.32,.46+i*.32)
   c.rotate(-.055+Math.cos(u*6+i)*.054)
   const trail=c.createLinearGradient(-116,0,-16,0)
-  trail.addColorStop(0,'#009fff00');trail.addColorStop(.7,'#22caff9e');trail.addColorStop(1,'#d9ffff')
+  trail.addColorStop(0,'#009fff00');trail.addColorStop(.7,tint+'aa');trail.addColorStop(1,'#d9ffff')
   c.fillStyle=trail
   c.beginPath();c.moveTo(-120,4);c.lineTo(-14,-1);c.lineTo(-14,4);c.fill()
   c.fillStyle='#122746';c.fill(hull)

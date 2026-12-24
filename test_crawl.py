@@ -29,3 +29,30 @@ class Catalog(unittest.TestCase):
                 for n in [1,2,2]:
                     c.main()
                     self.assertEqual([b['count'] for b in c.read(c.INDEX,[])],[n])
+
+class ArchiveTests(unittest.TestCase):
+    def test_sitemap_only_new_titles(self):
+        class Source:
+            base='https://www.zettruyen6.com/'
+            def get(self,url,xml):
+                if url.endswith('/sitemap.xml'):
+                    return f'<loc>{self.base}sitemap-comic-1.xml</loc>'
+                return ''.join(f'<loc>{self.base}truyen-tranh/{name}</loc>' for name in ['a','b','b'])
+        queue,cursor={},{}
+        c.archive(Source(),None,queue,{Source.base+'truyen-tranh/a':{}},cursor)
+        self.assertEqual(queue,{Source.base+'truyen-tranh/b':0})
+        self.assertIn('scanned',cursor)
+
+    def test_qq_resumes(self):
+        class Source:
+            base='https://truyenqq.com.vn/'
+            def html(self,url):
+                self.last=url
+                return soup('<h3><a href="/truyen-a">A</a></h3><div class="pagination"><a href="?page=2">2</a></div>')
+        source=Source()
+        home=soup('<a href="/the-loai/action">Action</a>')
+        queue,cursor={},{}
+        with patch.dict(c.os.environ,LIST_BUDGET='1'):
+            for _ in range(2):c.archive(source,home,queue,{},cursor)
+        self.assertEqual(source.last,source.base+'the-loai/action?page=2')
+        self.assertEqual(queue,{source.base+'truyen-a':0})

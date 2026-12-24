@@ -1,5 +1,5 @@
 import {cloud} from "./cloud.js?v=17"
-import {dressBanner} from "./seasons.js?v=19"
+import {dressBanner} from "./seasons.js?v=20"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const jsonFile=async path=>{
@@ -23,7 +23,7 @@ function animate(){
  if(scene)scene.run(play)
  else if(play&&!loading){
   loading=true
-  import('./atmosphere.js?v=19').then(({create})=>{
+  import('./atmosphere.js?v=20').then(({create})=>{
    scene=create(el('land'))
    scene.set(html.dataset.world,html.dataset.time)
    animate()

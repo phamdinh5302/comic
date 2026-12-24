@@ -15,7 +15,7 @@
 GitHub Actions chạy Daily comic catalog lúc 05:00 UTC (12 giờ trưa Việt Nam), có thể trễ khi GitHub bận. Chạy ngay từ Actions → Daily comic catalog → Run workflow. Lệnh cục bộ là `python3 crawl.py` với requests và beautifulsoup4.
 
 - `docs/books.json` chứa truyện thủ công. `docs/feed.json` chứa mục lục tự động, `docs/catalog/<id>.json` chứa các chương và URL ảnh theo thứ tự trang nguồn. `pending.json` là hàng đợi chưa xử lý.
-- Mỗi nguồn quét trang danh sách đã cấu hình, nối các chương mới theo thứ tự tăng dần, kiểm tra luân phiên ba truyện cũ và xử lý hàng đợi. Mặc định tối đa 24 trang chi tiết và 120 chương mỗi nguồn mỗi lần. Đổi giới hạn bằng DETAIL_BUDGET và CHAPTER_BUDGET. Không đảm bảo lấy cả kho lịch sử hoặc các chương bị nguồn ẩn.
+- ZetTruyen quét thêm sitemap mỗi tuần. TruyenQQ duyệt lần lượt từng trang thể loại, lưu vị trí vào discovery.json. Mỗi ngày hệ thống xen kẽ truyện mới và hàng đợi, nối các chương mới theo thứ tự tăng dần, kiểm tra luân phiên ba truyện cũ và xử lý hàng đợi. Mặc định tối đa 24 trang chi tiết và 120 chương mỗi nguồn mỗi lần. Đổi giới hạn bằng DETAIL_BUDGET và CHAPTER_BUDGET. Không đảm bảo lấy cả kho lịch sử hoặc các chương bị nguồn ẩn.
 - Tên trùng sau khi bỏ dấu, khoảng trắng và ký hiệu được ưu tiên theo truyện thủ công rồi nguồn đã nhập trước. Truyện đổi tên hoặc dùng tên dịch khác cần kiểm tra riêng.
 - Không tải tệp ảnh về kho. Máy chủ nguồn có thể chặn nhúng ảnh, đổi đường dẫn hoặc giới hạn yêu cầu. Không vượt chặn hoặc đăng nhập tự động.
 - Danh mục tự động chỉ dùng TruyenQQ và ZetTruyen. Khi chưa kết nối Supabase, bộ đếm và lượt thích chỉ có hiệu lực trên trình duyệt hiện tại.
