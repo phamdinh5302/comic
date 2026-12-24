@@ -479,7 +479,7 @@ function mountReader(b,initial){
    schedule()
  })
  if(tools){observer.observe(tools);observer.observe(controls)}
- observer.observe(pages)
+ else observer.observe(pages)
  function restore(){
    if(pages.firstElementChild.classList.contains('embedded')){
      const bar=main.querySelector('.bar')
