@@ -17,5 +17,15 @@ GitHub Actions chạy Daily comic catalog lúc 05:00 UTC (12 giờ trưa Việt 
 - `docs/books.json` chứa truyện thủ công. `docs/feed.json` chứa mục lục tự động, `docs/catalog/<id>.json` chứa các chương và URL ảnh theo thứ tự trang nguồn. `pending.json` là hàng đợi chưa xử lý.
 - Mỗi nguồn quét trang danh sách đã cấu hình, nối các chương mới theo thứ tự tăng dần, kiểm tra luân phiên ba truyện cũ và xử lý hàng đợi. Mặc định tối đa 24 trang chi tiết và 120 chương mỗi nguồn mỗi lần. Đổi giới hạn bằng DETAIL_BUDGET và CHAPTER_BUDGET. Không đảm bảo lấy cả kho lịch sử hoặc các chương bị nguồn ẩn.
 - Tên trùng sau khi bỏ dấu, khoảng trắng và ký hiệu được ưu tiên theo truyện thủ công rồi nguồn đã nhập trước. Truyện đổi tên hoặc dùng tên dịch khác cần kiểm tra riêng.
-- Không tải tệp ảnh về kho. Máy chủ nguồn có thể chặn nhúng ảnh, đổi đường dẫn hoặc giới hạn yêu cầu. Khi đó dùng liên kết đọc tại nguồn. Không vượt chặn hoặc đăng nhập tự động.
-- Lượt xem nguồn là số công khai ở lần đồng bộ gần nhất. Lượt đọc và nút thích cá nhân dùng localStorage, không cộng gộp giữa các thiết bị.
+- Không tải tệp ảnh về kho. Máy chủ nguồn có thể chặn nhúng ảnh, đổi đường dẫn hoặc giới hạn yêu cầu. Không vượt chặn hoặc đăng nhập tự động.
+- Danh mục tự động chỉ dùng TruyenQQ và ZetTruyen. Khi chưa kết nối Supabase, bộ đếm và lượt thích chỉ có hiệu lực trên trình duyệt hiện tại.
+
+## Bật tài khoản Supabase
+
+1. Tạo dự án Supabase, chạy `supabase/setup.sql` trong SQL Editor. Trên Authentication → URL Configuration đặt Site URL và Redirect URL là `https://phamdinh5302.github.io/comic/`.
+2. Tạo OAuth client kiểu Web trong Google Cloud với redirect URI do Supabase cung cấp tại Authentication → Providers → Google. Nhập Client ID và Client Secret trong Supabase, bật Google. Không đưa secret vào Git.
+3. Điền URL dự án và publishable key vào `docs/cloud-config.json`, giữ nguyên tên trường. Không sử dụng service_role. Khi cấu hình trống, trang hoạt động độc lập và chỉ lưu tương tác cục bộ.
+4. Sau khi người quản trị đăng nhập, kiểm tra UID đúng tài khoản trong Authentication → Users. Dùng SQL Editor chạy `insert into public.comic_admins(user_id) values ('UID-ĐÃ-XÁC-MINH') on conflict do nothing;` rồi tải lại trang. Thu hồi quyền bằng cách xóa bản ghi UID tương ứng.
+5. Quản trị trực tuyến dùng Tài khoản → Quản trị truyện. Dữ liệu chỉnh sửa nằm trong comic_edits, được ghép với danh mục JSON. Có thể dán danh sách URL ảnh hoặc liên kết tệp Drive từng dòng. Nhập thư mục Drive vẫn dùng công cụ trên Mac.
+
+Lượt xem là số lần mở trang đọc, không phải số người đọc duy nhất. Lượt thích và đánh giá giới hạn mỗi tài khoản một bản ghi mỗi truyện. Giao diện đọc 50 bình luận gần nhất.

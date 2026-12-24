@@ -1,3 +1,4 @@
+import {cloud} from "./cloud.js?v=16"
 import {dressBanner} from "./seasons.js?v=11"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -6,7 +7,7 @@ const jsonFile=async path=>{
  if(!r.ok)throw Error(path)
  return r.json()
 }
-const [books,feed]=await Promise.all([jsonFile('books.json'),jsonFile('feed.json').catch(()=>[])])
+const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('feed.json').catch(()=>[]),jsonFile('genres.json').catch(()=>({})),cloud.init()])
 const el=id=>document.getElementById(id), html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let scene, loading=false, paused=reduced.matches||mem.pause==='true'
@@ -65,12 +66,12 @@ document.addEventListener('focusin',e=>{
 })
 appearance()
 const url=b=>'#'+b.id
-const read=b=>url(b)+'/'+Math.min(Number(mem['last'+b.id])||0,b.chapters.length-1)
+const read=b=>url(b)+'/'+Math.min(Number(mem[cloud.scope('last'+b.id)])||0,b.chapters.length-1)
 const start=b=>{
- if(!mem['last'+b.id])return 'Đọc ngay'
+ if(!mem[cloud.scope('last'+b.id)])return 'Đọc ngay'
  try{
-   const r=JSON.parse(mem['place:'+b.id]||'null')
-   if(r&&b.chapters[r.j]?.name===r.name&&r.j===Number(mem['last'+b.id]))return 'Đọc tiếp · Trang '+(r.page+1)
+   const r=JSON.parse(mem[cloud.scope('place:'+b.id)]||'null')
+   if(r&&b.chapters[r.j]?.name===r.name&&r.j===Number(mem[cloud.scope('last'+b.id)]))return 'Đọc tiếp · Trang '+(r.page+1)
  }catch{}
  return 'Đọc tiếp'
 }
@@ -114,7 +115,6 @@ main.addEventListener('error',event=>{
  if(!img.matches?.('.pages img'))return
  const section=img.closest('section')
  if(section?.dataset.source){
-   section.querySelector('.source-help').hidden=false
    if(img.dataset.page==='0')section.dataset.unavailable='true'
  }
  const button=document.createElement('button')
@@ -124,7 +124,7 @@ main.addEventListener('error',event=>{
  button.onclick=()=>{
    if(section?.dataset.source&&img.dataset.page==='0'){
      delete section.dataset.unavailable
-     section.querySelector('.source-help').hidden=true
+
    }
    const src=img.src
    img.removeAttribute('src')
@@ -142,12 +142,13 @@ for(const b of feed){
  seen.add(titleKey(b))
  books.push(b)
 }
+cloud.apply(books)
 const genreNames=b=>(b.genre||'Chưa phân loại').split(/[·,;|]/).map(x=>x.trim()).filter(Boolean)
-const genres=new Map()
+const genres=new Map(Object.values(taxonomy).flat().map(g=>[norm(g),g]))
 for(const b of books)for(const g of genreNames(b))if(!genres.has(norm(g)))genres.set(norm(g),g)
 const number=new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1})
-const views=b=>Number(mem['views:'+b.id])||0
-const likes=b=>mem['like:'+b.id]?1:0
+const views=b=>cloud.ready?(cloud.total(b.id).views||0):(Number(mem['views:'+b.id])||0)
+const likes=b=>cloud.ready?(cloud.total(b.id).likes||0):(mem['like:'+b.id]?1:0)
 function paginate(items,limit,requested,draw,container){
  const count=Math.max(1,Math.ceil(items.length/limit))
  const page=Math.min(count,Math.max(1,Math.floor(Number(requested))||1))
@@ -172,12 +173,12 @@ function paginate(items,limit,requested,draw,container){
 const pager='<nav id="pager" aria-label="Phân trang"></nav>'
 function card(x){
  const count=x.count??x.chapters.length
- const source=x.sourceViews!=null
+
  return `<a class="book-tile" href="${url(x)}">
  <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.cover)}" alt="">
  <strong>${esc(x.name)}</strong>
  <small>${count?count+' chương':'Sắp ra mắt'} · ${esc(genreNames(x)[0])}</small>
- <small title="Lượt xem ${source?'tại nguồn':'trên máy này'}">◉ ${number.format(source?x.sourceViews:views(x))} ${source?'nguồn':'máy'}　♥ ${likes(x)}</small></a>`
+ <small class="stats"><span>◉ ${number.format(views(x))}</span><span>♡ ${number.format(likes(x))}</span>${cloud.total(x.id).rating?'★ '+cloud.total(x.id).rating:''}</small></a>`
 }
 main.addEventListener('error',e=>{
  if(e.target.matches?.('.book-tile img,.detail .cover')&&!e.target.src.endsWith('/mountains.svg'))e.target.src='mountains.svg'
@@ -217,7 +218,7 @@ function showDialog(d){
  d.showModal()
 }
 el('prefs').onclick=()=>showDialog(settings)
-for(const d of [settings,picker]){
+for(const d of [settings,picker,el("genreModal"),el("accountModal")]){
  d.onclose=()=>{
    if(modalAnchor?.hash===location.hash){
      window.scrollTo(0,modalAnchor.y)
@@ -228,6 +229,48 @@ for(const d of [settings,picker]){
  }
  d.querySelector('.close').onclick=()=>d.close()
  d.onclick=e=>{if(e.target===d)d.close()}
+}
+const filter=el('genre'),input=el('search'),genreModal=el('genreModal')
+function findBooks(){
+ const q=new URLSearchParams()
+ if(filter.value)q.set('genre',filter.value)
+ if(input.value.trim())q.set('q',input.value.trim())
+ const path=location.hash.startsWith('#saved')?'saved':''
+ const hash='#'+path+(q.size?'?'+q:'')
+ if(document.body.classList.contains('reading')||main.querySelector('.detail'))location.hash=hash
+ else{
+   history.replaceState(null,'',hash)
+   drawLibrary(1)
+   el('listStart').scrollIntoView()
+   reveal()
+ }
+}
+el('findBook').onsubmit=e=>{e.preventDefault();findBooks();input.blur()}
+input.oninput=()=>{if(main.querySelector('.grid'))findBooks()}
+filter.onclick=()=>{
+ const box=el('genreList'),query=el('genreFilter')
+ query.value=''
+ query.oninput=()=>{
+   box.innerHTML=[['','Tất cả'],...[...genres].sort((a,b)=>a[1].localeCompare(b[1],'vi'))]
+    .filter(([k])=>k.includes(norm(query.value.trim())))
+    .map(([k,v])=>`<button data-value="${esc(k)}" aria-pressed="${k===filter.value}">${esc(v)}</button>`).join('')||'Không tìm thấy'
+ }
+ query.oninput()
+ box.onclick=e=>{
+   if(!e.target.hasAttribute('data-value'))return
+   filter.value=e.target.dataset.value
+   filter.textContent=genres.get(filter.value)||'Thể loại'
+   modalAnchor=null
+   genreModal.close()
+   findBooks()
+ }
+ showDialog(genreModal)
+}
+function drawLibrary(page){
+ const saved=location.hash.startsWith('#saved')
+ const items=books.filter(x=>(!filter.value||genreNames(x).some(g=>norm(g)===filter.value))&&(!saved||mem['fav'+x.id])&&norm(x.name).includes(norm(input.value.trim())))
+ el('listStart').textContent=(genres.get(filter.value)||(saved?'Truyện đã lưu':'Tất cả truyện'))+' · '+items.length
+ paginate(items,perBook,page,card,main.querySelector('.grid'))
 }
 function chooseChapter(b,index){
  const list=el('choices'),q=el('filter')
@@ -253,7 +296,7 @@ function chooseChapter(b,index){
  list.querySelector('[aria-current]')?.scrollIntoView({block:'center'})
 }
 function mountReader(b,initial){
- const id=b.id,key='place:'+id,chapters=b.chapters
+ const id=b.id,key=cloud.scope('place:'+id),chapters=b.chapters
  let saved
  try{saved=JSON.parse(mem[key]||'null')}catch{}
  let active=-1,last=initial,frame=0,timer=0,ready=false,record=null
@@ -275,21 +318,14 @@ function mountReader(b,initial){
    const section=document.createElement('section')
    section.dataset.chapter=j
    section.innerHTML=(pages.childElementCount?`<div class="divider">${esc(chapter.name)}</div>`:'')+chapterImages(chapter)
-   if(chapter.source){
-     section.dataset.source=chapter.source
-     const help=document.createElement('div')
-     help.hidden=true
-     help.className='source-help'
-     help.innerHTML=`Một số ảnh không tải được. <a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(chapter.source)}">Mở ${esc(chapter.name)} tại nguồn ↗</a>`
-     section.prepend(help)
-   }
+   if(chapter.source)section.dataset.source='external'
    pages.append(section)
    footer()
  }
  function activate(j){
    if(active===j)return
    active=j
-   mem['last'+id]=j
+   mem[cloud.scope('last'+id)]=j
    if(location.hash!==link(j))history.replaceState(null,'',link(j))
    main.querySelector('.back').href=toc(j)
    main.querySelector('.orbit-mark').textContent='READER  /  '+String(j+1).padStart(2,'0')
@@ -302,7 +338,7 @@ function mountReader(b,initial){
  }
  function flush(){
    clearTimeout(timer)
-   if(record)mem[key]=JSON.stringify(record)
+   if(record){mem[key]=JSON.stringify(record);cloud.save(id,record)}
  }
  function update(){
    if(settings.open||picker.open||!ready||!pages.isConnected||location.hash!==link(active))return
@@ -322,7 +358,7 @@ function mountReader(b,initial){
        else hi=mid
      }
      const pos=nodes[lo].getBoundingClientRect()
-     record={j,page:lo,ratio:(line-pos.top)/Math.max(1,pos.height),top:scrollY<4,hidden:html.classList.contains('scroll-down'),name:chapters[j].name}
+     record={changed:Date.now(),j,page:lo,ratio:(line-pos.top)/Math.max(1,pos.height),top:scrollY<4,hidden:html.classList.contains('scroll-down'),name:chapters[j].name}
      clearTimeout(timer);timer=setTimeout(flush,140)
    }
    if(continuous()&&!pages.lastElementChild.querySelector('img[data-src]')&&!pages.lastElementChild.dataset.unavailable&&last+1<chapters.length&&pages.getBoundingClientRect().bottom<innerHeight+Math.min(800,innerHeight*.8)){
@@ -373,10 +409,10 @@ async function render(){
  const [route,query]=location.hash.slice(1).split('?')
  const params=new URLSearchParams(query)
  const [id,n]=route.split('/'), b=books.find(x=>x.id===id)
- if(b?.source&&!b.chapters){
+ if(b?.source&&(!b.chapters||b.syncCount)){
    main.textContent='Đang tải danh sách chương…'
    try{
-     b.chapters=await jsonFile('catalog/'+b.id+'.json?v='+b.updated)
+     cloud.merge(b,await jsonFile('catalog/'+b.id+'.json?v='+(b.syncVersion||b.updated)))
    }catch{
      if(version===rendering){
        main.innerHTML='<button>Không tải được chương · Thử lại</button>'
@@ -391,43 +427,34 @@ async function render(){
  document.body.classList.toggle('inside',!!b||id==='saved')
  el('library').classList.toggle('active',id!=='saved')
  el('saved').classList.toggle('active',id==='saved')
- if(c)mem['views:'+id]=views(b)+1
- if(!b){
- const saved=id==='saved'
- main.innerHTML=`<div class="row" id="listStart"><h2>${saved?'Truyện đã lưu':'Tất cả truyện'}</h2><select id="genre" aria-label="Thể loại"><option value="">Tất cả thể loại</option>${[...genres].sort((a,b)=>a[1].localeCompare(b[1],'vi')).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select><input id="search" type="search" placeholder="Tìm tên truyện…" aria-label="Tìm truyện"></div><small class="counts-note">◉ Lượt xem tại nguồn hoặc trên máy này　·　♥ Lượt thích trên máy này</small><div class="grid"></div>${pager}`
- const input=el('search')
+ if(c){if(cloud.ready)cloud.hit(id);else mem['views:'+id]=views(b)+1}
  input.value=params.get('q')||''
- const filter=el('genre')
  filter.value=params.get('genre')||''
- const show=page=>paginate(books.filter(x=>(!filter.value||genreNames(x).some(g=>norm(g)===filter.value))&&(!saved||mem['fav'+x.id])&&norm(x.name).includes(norm(input.value.trim()))),perBook,page,card,main.querySelector('.grid'))
- input.oninput=filter.onchange=()=>{
-   const q=new URLSearchParams()
-   if(filter.value)q.set('genre',filter.value)
-   if(input.value)q.set('q',input.value)
-   history.replaceState(null,'','#'+route+(q.size?'?'+q:''))
-   show(1)
- }
- show(params.get('p'))
+ filter.textContent=genres.get(filter.value)||'Thể loại'
+ if(!b){
+ main.innerHTML=`<h2 id="listStart"></h2><div class="grid"></div>${pager}`
+ drawLibrary(params.get('p'))
  }else if(!c){
- main.innerHTML=`<section class="detail" style="--art:url('${esc(b.banner||b.cover)}')"><img referrerpolicy="no-referrer" class="cover" src="${esc(b.cover)}" alt=""><article>${intro(b)}<div class="meta">${b.source?`<a href="${esc(b.source)}" rel="noopener noreferrer" target="_blank">${new URL(b.source).hostname} ↗</a> · `:''}${b.sourceViews!=null?b.sourceViews.toLocaleString('vi-VN')+' lượt xem tại nguồn · ':''}${views(b)} lượt đọc trên máy này</div><nav><button id="like"></button>${b.source?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(b.chapters[0].source)}">Đọc tại nguồn ↗</a>`:''}${begin(b)}<button id="favorite"></button></nav></article></section><h2 id="listStart">Danh sách chương <span>${b.chapters.length}</span></h2><div id="chapters"></div>${pager}`
+ main.innerHTML=`<section class="detail" style="--art:url('${esc(b.banner||b.cover)}')"><img referrerpolicy="no-referrer" class="cover" src="${esc(b.cover)}" alt=""><article>${intro(b)}<div class="meta">${number.format(views(b))} lượt xem</div><nav><button id="like"></button>${begin(b)}<button id="favorite"></button></nav></article></section><h2 id="listStart">Danh sách chương <span>${b.chapters.length}</span></h2><div id="chapters"></div>${pager}<section id="discussion"></section>`
+ cloud.discuss(b,el("discussion"))
  const like=el('like')
  const refreshLike=()=>{
-   like.textContent=(likes(b)?'♥':'♡')+' Thích · '+likes(b)
-   like.setAttribute('aria-pressed',String(!!likes(b)))
-   like.title='Lượt thích trên máy này'
+   like.textContent=((cloud.ready?cloud.liked(id):likes(b))?'♥':'♡')+' Thích · '+likes(b)
+   like.setAttribute('aria-pressed',String(cloud.ready?cloud.liked(id):!!likes(b)))
+
  }
- like.onclick=()=>{if(likes(b))delete mem['like:'+id];else mem['like:'+id]='1';refreshLike()}
+ like.onclick=async()=>{if(cloud.ready){await cloud.like(id);refreshLike();return}if(likes(b))delete mem['like:'+id];else mem['like:'+id]='1';refreshLike()}
  refreshLike()
  const fav=el('favorite')
  const refresh=()=>fav.textContent=mem[key]?'♥ Đã lưu':'♡ Lưu truyện'
  fav.onclick=()=>{if(mem[key])delete mem[key];else mem[key]='1';refresh()}
  refresh()
- paginate(b.chapters,perChapter,params.get('p'),(x,j)=>`<a class="chapter" href="#${id}/${j}"><strong>${esc(x.name)}</strong><span>${mem['last'+id]===String(j)?'Đang đọc　':''}${x.drive?'':(x.drivePages||x.pages).length+' trang'}　›</span></a>`,el('chapters'))
+ paginate(b.chapters,perChapter,params.get('p'),(x,j)=>`<a class="chapter" href="#${id}/${j}"><strong>${esc(x.name)}</strong><span>${mem[cloud.scope('last'+id)]===String(j)?'Đang đọc　':''}${x.drive?'':(x.drivePages||x.pages).length+' trang'}　›</span></a>`,el('chapters'))
  if(!b.chapters.length)el('chapters').textContent='Chương đầu tiên sẽ được cập nhật tại đây.'
  }else{
  reader=mountReader(b,i)
  }
- if(params.has('p')&&el('listStart'))el('listStart').scrollIntoView()
+ if((params.has('p')||params.has('genre')||params.has('q'))&&el('listStart'))el('listStart').scrollIntoView()
  else window.scrollTo(0,0)
  reveal()
  reader?.restore()

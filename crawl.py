@@ -11,7 +11,6 @@ DATA = DOC / 'catalog'
 INDEX = DOC / 'feed.json'
 QUEUE = DOC.parent / 'pending.json'
 SOURCES = [
-    ('https://nettruyenviet10.com/truyen-tranh-moi', '.items figure a[href]', '.page-chapter img'),
     ('https://www.zettruyen6.com/', 'a[href]', '.chapter-images-container img'),
     ('https://truyenqq.com.vn/', '.latest a[href]', '.reading-content img.lazy'),
 ]
@@ -59,16 +58,14 @@ def detail(s, url):
     text = clean(info)
     genres = list(dict.fromkeys(clean(a) for a in info.select('a[href*="/tim-truyen/"],a[href*="/the-loai/"]') if clean(a)))
     author = re.search(r'Tác giả\s*:?\s*(.+?)\s+(?:Tình trạng|Trạng thái|Lượt xem)', text, re.I)
-    views = re.search(r'Lượt (?:xem|view)\s*:?\s*([\d.,]+)([kKmM]?)', text, re.I)
-    if not views:
-        views = re.search(r'([\d.,]+)([kKmM]?) lượt xem',clean(s),re.I)
-    total = None
-    if views:
-        val, unit = views.groups()
-        total = int(float(val.replace(',','.'))*(1000 if unit.lower()=='k' else 1000000)) if unit else int(re.sub(r'\D','',val))
     desc = clean(s.select_one('.detail-content .shortened,.comic-content,.book-description,.book-detail .content,.story-detail'))
     if not desc:
         desc = (s.select_one('meta[name="description"]') or {}).get('content','')
+    desc = re.split(r'Nhấn Theo dõi|Đọc ngay tại',desc,flags=re.I)[0]
+    if re.search(r'truyenqq|zettruyen',desc,re.I):
+        desc = ''
+    if author and re.search('truyenqq|zettruyen',author[1],re.I):
+        author = None
     links = {}
     for a in s.select('a[href]'):
         link = urljoin(url,a['href']).split('?')[0]
@@ -82,7 +79,7 @@ def detail(s, url):
         for n in range(int(min(links)), int(max(links))+1):
             links.setdefault(n, f'{url}/chuong-{n}')
     return dict(name=title,cover=cover,author=author[1] if author else '',genre=' · '.join(genres),
-                desc=desc[:1600],source=url,sourceViews=total), sorted(links.items())
+                desc=desc[:1600],source=url), sorted(links.items())
 
 def pages(s, url, selector):
     return list(dict.fromkeys(v for img in s.select(selector)
@@ -110,6 +107,14 @@ class Client:
     def html(self,url):
         return BeautifulSoup(self.get(url),'html.parser')
 
+def genre_list(s):
+    labels = {}
+    for a in s.select('a[href*="/the-loai/"]'):
+        slug = urlsplit(a['href']).path.strip('/').split('/')
+        if len(slug)==2 and clean(a):
+            labels.setdefault(slug[1],clean(a))
+    return list(labels.values())
+
 def main():
     DATA.mkdir(exist_ok=True)
     manual = read(DOC/'books.json',[])
@@ -121,7 +126,16 @@ def main():
     for base,selector,images in SOURCES:
         try:
             client = Client(base)
-            fresh = discover(client.html(base),base,selector)
+            home = client.html(base)
+            fresh = discover(home,base,selector)
+            if 'zettruyen6' in base or 'truyenqq' in base:
+                gp = DOC / 'genres.json'
+                all_genres = read(gp,{})
+                category = client.html(urljoin(base,'the-loai')) if 'zettruyen6' in base else home
+                names = genre_list(category)
+                if names:
+                    all_genres[urlsplit(base).hostname] = names
+                    write(gp,all_genres)
             if not fresh:
                 raise ValueError('empty listing')
             pending = queued.setdefault(base,{})
