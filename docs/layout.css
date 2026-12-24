@@ -275,3 +275,23 @@ body.reading #ambient:before{opacity:.89}
  #listStart{padding:10px 12px}
  .reading .back{background:color-mix(in srgb,var(--panel) 86%,transparent)}
 }
+
+/* Seasonal art is pre-rendered. Keep moving layers small. */
+html #ambient:before,html .reading #ambient:before,#land{filter:none}
+#vista:after,[data-world=orbit] #weather{background:none}
+html #ambient:after{display:none}
+html[data-world] .pages:before,html[data-world] .pages:after{animation:none}
+.reading #ambient:after{
+ display:block;inset:0 auto auto 50%;width:min(95%,874px);height:120px;
+ translate:-50% 0;opacity:.95;animation:railPass 9s linear infinite;
+ background:linear-gradient(transparent,#9affdf,transparent) left/4px 100% no-repeat,
+ linear-gradient(transparent,#9affdf,transparent) right/4px 100% no-repeat;
+ filter:drop-shadow(0 0 7px #02ffc0)
+}
+[data-world=orbit] .reading #ambient:after{animation-duration:4s;filter:drop-shadow(0 0 5px cyan);background-size:2px 100%}
+@keyframes railPass{from{transform:translateY(-120px)}to{transform:translateY(100vh)}}
+#weather:after{content:"";position:absolute;left:37%;top:82%;width:16%;height:5px;border-bottom:2px solid #fff9;border-radius:50%;animation:waterGlint 6s ease-in-out infinite alternate}
+@keyframes waterGlint{from{transform:scaleX(.4);opacity:.1}to{transform:translateX(65%) scaleX(1.2);opacity:.8}}
+[data-world=orbit] #weather:after{left:-80px;top:39%;width:70px;height:3px;background:linear-gradient(90deg,transparent,#fff);box-shadow:6px 0 8px #70ddff;animation:flyby 16s linear infinite}
+@keyframes flyby{to{transform:translate(115vw,-18cqh)}}
+.still #weather:after,.offstage #weather{display:none}

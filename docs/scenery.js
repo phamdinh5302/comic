@@ -4,7 +4,7 @@ import * as T from './vendor/three.js'
 // The artwork stays in CSS, so the landscape also works without WebGL.
 export function create(host){
  const canvas=document.createElement('canvas')
- const options={alpha:true,antialias:true,powerPreference:'low-power'}
+ const options={alpha:true,antialias:false,powerPreference:'low-power'}
  const context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options)
  const renderer=context?new T.WebGLRenderer({...options,canvas,context}):software(canvas,host)
  host.append(renderer.domElement)
@@ -82,14 +82,16 @@ export function create(host){
    uniforms.scale.value.set(sx,sy)
    uniforms.offset.value.set((1-sx)*(world==='jade'?.81:.74),(1-sy)*(innerWidth<=850?.5:.74))
    camera.aspect=aspect;camera.updateProjectionMatrix()
-   renderer.setSize(w,h,false)
-   sky.resize(w,h)
+   const scale=Math.min(1,1080/w,520/h)
+   const width=Math.round(w*scale),height=Math.round(h*scale)
+   renderer.setSize(width,height,false)
+   sky.resize(width,height)
  }
  new ResizeObserver(resize).observe(host)
  function frame(now){
    if(!running)return
    id=requestAnimationFrame(frame)
-   if(now-last<40)return
+   if(now-last<50)return
    t+=Math.min(.08,(now-last)/1000);last=now
    uniforms.clock.value=t
    sky.draw(t,uniforms)

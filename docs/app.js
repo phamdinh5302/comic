@@ -1,21 +1,25 @@
-import {dressBanner} from "./seasons.js"
+import {dressBanner} from "./seasons.js?v=11"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const books=await fetch('books.json',{cache:'no-store'}).then(r=>r.json())
 const el=id=>document.getElementById(id), html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let scene, loading=false, paused=reduced.matches||mem.pause==='true'
+let visible=false
 function animate(){
  html.classList.toggle('still',paused||document.hidden)
  reader?.schedule()
- const play=!paused&&!document.hidden&&!document.body.classList.contains('reading')&&scrollY<el('vista').offsetHeight+100
+ const play=!paused&&!document.hidden&&!document.body.classList.contains('reading')&&visible
  if(el('motion').dataset.paused!==String(paused)){el('motion').textContent=paused?'▷':'Ⅱ';el('motion').dataset.paused=paused}
  el('motion').title=paused?'Bật hiệu ứng':'Tạm dừng hiệu ứng'
  el('motion').setAttribute('aria-label',el('motion').title)
  if(scene)scene.run(play)
- else if(play&&!loading){
+ else if(play&&!loading&&innerWidth>=900&&!navigator.connection?.saveData){
+ const probe=document.createElement('canvas').getContext('webgl2')
+ if(!probe){loading=true;return}
+ probe.getExtension('WEBGL_lose_context')?.loseContext()
  loading=true
- import('./scenery.js?v=9').then(({create})=>{
+ import('./scenery.js?v=11').then(({create})=>{
  scene=create(el('land'))
  scene.set(html.dataset.world,html.dataset.time)
  animate()
@@ -49,7 +53,7 @@ window.addEventListener('scroll',()=>{
    if(y>header.offsetHeight)html.classList.add('scroll-down')
    anchor=y
  }
- animate()
+ reader?.schedule()
 },{passive:true})
 document.addEventListener('focusin',e=>{
  if(e.target.closest('header,.bar')&&e.target.matches(':focus-visible'))reveal()
@@ -69,7 +73,7 @@ const status=b=>b.chapters.length?b.chapters.length+' chương':'Sắp ra mắt'
 const intro=b=>`<small>◆　${esc(b.genre||'Truyện tranh')}</small><h1>${esc(b.name)}</h1><div class="meta">${b.author?esc(b.author)+'　·　':''}${status(b)}</div><p>${esc(b.desc)}</p>`
 const begin=b=>b.chapters.length?`<a class="btn primary" href="${read(b)}">${start(b)}　→</a>`:''
 const ambient=el('ambient')
-for(let i=0;i<26;i++){
+for(let i=0;i<8;i++){
  const mote=document.createElement('i')
  mote.style.cssText=`--x:${(i*37)%100}%;--delay:-${i*3.71}s;--speed:${12+i%7*2}s;--size:${5+i%6}px`
  ambient.append(mote)
@@ -85,7 +89,7 @@ function chapterImages(c){
  if(c.drive)return `<iframe title="Nội dung chương" sandbox="allow-scripts allow-same-origin" src="https://drive.google.com/file/d/${encodeURIComponent(c.drive)}/preview${esc(c.query||'')}"></iframe>`
  return (c.drivePages||c.pages).map((page,i)=>{
  const src=c.drivePages?'https://lh3.googleusercontent.com/d/'+encodeURIComponent(page)+'=w1600':esc(page)
- return `<img draggable="false" data-page="${i}" referrerpolicy="no-referrer" loading="${i?'lazy':'eager'}" width="1024" height="1536" src="${src}" alt="Trang ${i+1}">`
+ return `<img decoding="async" draggable="false" data-page="${i}" referrerpolicy="no-referrer" loading="${i?'lazy':'eager'}" width="1024" height="1536" src="${src}" alt="Trang ${i+1}">`
  }).join('')
 }
 main.addEventListener('error',event=>{
@@ -131,6 +135,11 @@ function card(x){
 }
 history.scrollRestoration='manual'
 let reader=null
+new IntersectionObserver(([entry])=>{
+ visible=entry.isIntersecting
+ html.classList.toggle('offstage',!visible)
+ animate()
+}).observe(el('vista'))
 const settings=el('settings'),picker=el('picker')
 const seasons=['Xuân','Hạ','Thu','Đông']
 function applySeason(){
