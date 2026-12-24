@@ -7,14 +7,13 @@ import requests
 from bs4 import BeautifulSoup
 
 DOC = Path(__file__).resolve().parent / 'docs'
-DATA = DOC / 'catalog'
-INDEX = DOC / 'feed.json'
-QUEUE = DOC.parent / 'pending.json'
-SOURCES = [
-    ('https://www.zettruyen6.com/', 'a[href]', '.chapter-images-container img'),
-    ('https://truyenqq.com.vn/', '.latest a[href]', '.reading-content img.lazy'),
-]
-CH = re.compile(r'/(?:chuong|chapter)-(\d+(?:[.-]\d+)?)/?$')
+LIVE = DOC / 'direct'
+DATA = LIVE / 'catalog'
+INDEX = LIVE / 'feed.json'
+QUEUE = DOC.parent / 'direct' / 'pending.json'
+NET='https://nettruyenus.monster/'
+BAO='https://www.baotangtruyen.vip/'
+SOURCES=[(base,'.items h3 a[href]','.page-chapter img') for base in (NET,BAO)]
 AGENT = 'KeTruyenCatalog/1.0 (+https://phamdinh5302.github.io/comic/)'
 
 def read(p, default):
@@ -39,14 +38,17 @@ def image(base, value):
         return url
     return ''
 
-def discover(html, base, selector):
-    found = {}
+def number(a):
+    m=re.match(r'(?:chapter|chương|chap)\s*(\d+(?:[.-]\d+)?)',clean(a),re.I)
+    return float(m[1].replace('-','.')) if m else None
+
+def discover(html,base,selector):
+    found={}
     for a in html.select(selector):
-        url = urljoin(base, a['href']).split('?')[0]
-        m = CH.search(url)
-        if m and urlsplit(url).netloc == urlsplit(base).netloc:
-            title = url[:m.start()]
-            found[title] = max(float(m[1].replace('-', '.')), found.get(title, 0))
+        url=urljoin(base,a['href']).split('?')[0]
+        if not re.fullmatch(re.escape(base)+('truyen-tranh/' if base==BAO else '')+r'[a-z0-9-]+',url):continue
+        item=a.find_parent(class_='item')
+        found[url]=max([number(x) or 0 for x in item.select('.chapter a')] or [0]) if item else 0
     return found
 
 def counters(text):
@@ -58,39 +60,33 @@ def counters(text):
 
 def detail(s, url):
     title = clean(s.h1)
-    cover = image(url, (s.select_one('meta[property="og:image"]') or {}).get('content'))
+    cover = image(url,(s.select_one('.col-image img') or {}).get('src'))
     if not title or not key(title) or not cover:
         raise ValueError('missing title/cover')
     info = s.select_one('.list-info,.book-info') or next(iter(list(s.h1.parents)[4:]), s)
     text = clean(info)
     genres = list(dict.fromkeys(clean(a) for a in info.select('a[href*="/tim-truyen/"],a[href*="/the-loai/"]') if clean(a)))
     author = re.search(r'Tác giả\s*:?\s*(.+?)\s+(?:Tình trạng|Trạng thái|Lượt xem)', text, re.I)
-    desc = clean(s.select_one('.detail-content .shortened,.comic-content,.book-description,.book-detail .content,.story-detail'))
+    desc = clean(s.select_one('.detail-content .shortened,.detail-content,.comic-content,.book-description,.book-detail .content,.story-detail'))
     if not desc:
         desc = (s.select_one('meta[name="description"]') or {}).get('content','')
     desc = re.split(r'Nhấn Theo dõi|Đọc ngay tại',desc,flags=re.I)[0]
-    if re.search(r'truyenqq|zettruyen',desc,re.I):
+    if re.search(r'nettruyen|baotangtruyen',desc,re.I):
         desc = ''
-    if author and re.search('truyenqq|zettruyen',author[1],re.I):
+    if author and re.search('nettruyen|baotangtruyen',author[1],re.I):
         author = None
     links = {}
-    for a in s.select('a[href]'):
-        link = urljoin(url,a['href']).split('?')[0]
-        m = CH.search(link)
-        if m and link[:m.start()] == url:
-            links[float(m[1].replace('-', '.'))] = link
-    if not links:
-        raise ValueError('no chapter links')
-    # Zet exposes the first/latest chapter only on some public detail pages.
-    if urlsplit(url).hostname=='www.zettruyen6.com' and len(links)>=2:
-        for n in range(int(min(links)), int(max(links))+1):
-            links.setdefault(n, f'{url}/chuong-{n}')
+    for a in s.select('.list-chapter a[href]'):
+        link=urljoin(url,a['href']).split('?')[0]
+        n=number(a)
+        if n is not None and re.fullmatch(re.escape(url)+r'/[a-zA-Z0-9._-]+',link):
+            links.setdefault(n,link)
+    if not links:raise ValueError('no chapter links')
     return dict(name=title,cover=cover,author=author[1] if author else '',genre=' · '.join(genres),
                 desc=desc[:1600],source=url,**counters(clean(s))), sorted(links.items())
 
 def pages(s, url, selector):
-    return list(dict.fromkeys(v for img in s.select(selector)
-        if (v:=image(url,img.get('data-src') or img.get('src'))) and not v.endswith(('/nettruyenviet.webp','/zettruyen-wp.webp'))))
+    return list(dict.fromkeys(v for img in s.select(selector) if (v:=image(url,img.get('data-src') or img.get('src')))))
 
 def compact(chapter):
     urls=chapter.get('pages')
@@ -126,50 +122,51 @@ class Client:
         return BeautifulSoup(self.get(url),'html.parser')
 
 def genre_list(s):
-    labels = {}
-    for a in s.select('a[href*="/the-loai/"]'):
-        slug = urlsplit(a['href']).path.strip('/').split('/')
-        if len(slug)==2 and clean(a):
-            labels.setdefault(slug[1],clean(a))
-    return list(labels.values())
+    return list(dict.fromkeys(clean(a) for a in s.select('a[href*="/the-loai/"],a[href*="/tim-truyen/"]') if clean(a)))
 
-def archive(client, home, pending, catalog, cursor):
-    """Keep an independent cursor per source, resuming at the next public listing."""
+def archive(client,home,pending,catalog,cursor):
     base=client.base
-    if 'zettruyen6' in base:
-        if cursor.get('complete') or time.time()-cursor.get('scanned',0)<7*86400:
+    if cursor.get('complete'):return
+    for _ in range(int(os.getenv('LIST_BUDGET','4'))):
+        n=cursor.get('page',1)
+        page=home if n==1 else client.html(base+'?page='+str(n))
+        items=discover(page,base,'.items h3 a[href]')
+        if not items:raise ValueError('empty archive page')
+        for url,latest in items.items():
+            if url not in catalog:pending.setdefault(url,latest)
+        cursor['page']=n+1
+        if not page.select_one(f'a[href$="?page={n+1}"]'):
             cursor['complete']=True
-            return
-        index=client.get(urljoin(base,'sitemap.xml'),xml=True)
-        maps=re.findall(r'<loc>(https://www\.zettruyen6\.com/sitemap-comic-\d+\.xml)</loc>',index)
-        if not maps: raise ValueError('no public comic sitemap')
-        for link in maps:
-            data=client.get(link,xml=True)
-            for url in re.findall(r'<loc>(https://www\.zettruyen6\.com/truyen-tranh/[^/?<]+)</loc>',data):
-                if url not in catalog:
-                    pending.setdefault(url,0)
-        cursor.update(scanned=int(time.time()),complete=True)
-    elif 'truyenqq' in base:
-        if cursor.get('complete'):return
-        paths=list(dict.fromkeys(urlsplit(a['href']).path for a in home.select('a[href*="/the-loai/"]')))
-        if not paths:return
-        for _ in range(int(os.getenv('LIST_BUDGET','10'))):
-            i=cursor.get('genre',0)%len(paths)
-            page=cursor.get('page',1)
-            url=urljoin(base,paths[i])+('' if page==1 else f'?page={page}')
-            listing=client.html(url)
-            for a in listing.select('h3 a[href]'):
-                if not re.fullmatch('/[a-z0-9-]+',a['href']):continue
-                title=urljoin(base,a['href'])
-                if title not in catalog:
-                    pending.setdefault(title,0)
-            if listing.select_one(f'.pagination a[href$="?page={page+1}"]'):
-                cursor.update(genre=i,page=page+1)
-            else:
-                cursor.update(genre=(i+1)%len(paths),page=1)
-                if i+1==len(paths):
-                    cursor['complete']=True
-                    break
+            break
+
+def due(url):
+    match=re.search(r'[?&]expires=(\d+)',url)
+    return bool(match and int(match[1])<time.time()+2*86400)
+
+def refresh(client,catalog,deadline):
+    # Renew public links separately from the chapter cursor. Keep old data on error.
+    for book in sorted(catalog.values(),key=lambda x:x.get('renewed',0)):
+        if not book['source'].startswith(NET):continue
+        if time.monotonic()>=deadline:break
+        if due(book['cover']):
+            meta,_=detail(client.html(book['source']),book['source'])
+            if not due(meta['cover']):book['cover']=meta['cover']
+        path=DATA/(book['id']+'.json')
+        chapters=read(path,[])
+        dirty=False
+        try:
+            for ch in chapters:
+                if time.monotonic()>=deadline:return
+                if not any(due(url) for url in ch.get('pages',[])):continue
+                urls=pages(client.html(ch['source']),ch['source'],'.page-chapter img')
+                if len(urls)==len(ch['pages']) and not any(map(due,urls)):
+                    ch['pages']=urls
+                    dirty=True
+        finally:
+            if dirty:
+                write(path,chapters)
+                book['updated']=int(time.time())
+                book['renewed']=book['updated']
 
 def main():
     DATA.mkdir(exist_ok=True)
@@ -183,24 +180,25 @@ def main():
     if bulk and state.get('done'):return
     known = {key(b['name']):b.get('source') for b in feed+manual}
     catalog = {b['source']:b for b in feed}
+    aliases=read(QUEUE.with_name('legacy-ids.json'),{})
     ok = 0
     for base,selector,images in SOURCES:
         try:
             cursor=cursors.setdefault(base,{}) if bulk else {}
-            if bulk and cursor.get('complete') and not queued.get(base):continue
+            if bulk and cursor.get('complete') and not queued.get(base) and base!=NET:continue
             if time.time()<cursor.get('resume',0):continue
             deadline=time.monotonic()+int(os.getenv('SOURCE_SECONDS','1200')) if bulk else float('inf')
             client = Client(base)
+            if base==NET:
+                refresh(client,catalog,min(deadline,time.monotonic()+300))
             home = client.html(base)
             fresh = discover(home,base,selector)
-            if 'zettruyen6' in base or 'truyenqq' in base:
-                gp = DOC / 'genres.json'
-                all_genres = read(gp,{})
-                category = client.html(urljoin(base,'the-loai')) if 'zettruyen6' in base else home
-                names = genre_list(category)
-                if names:
-                    all_genres[urlsplit(base).hostname] = names
-                    write(gp,all_genres)
+            gp=INDEX.parent/'genres.json'
+            all_genres=read(gp,{})
+            names=genre_list(home)
+            if names:
+                all_genres[urlsplit(base).hostname]=names
+                write(gp,all_genres)
             if not fresh:
                 raise ValueError('empty listing')
             pending = queued.setdefault(base,{})
@@ -228,7 +226,7 @@ def main():
                 pending.setdefault(b['source'],b['last'])
             def priority(u):
                 old = catalog.get(u)
-                if bulk:return 0
+                if bulk:return 0 if old and old['id'] in aliases.values() else 1
                 if old and pending[u]>old['last']: return 0
                 if old: return 1
                 return 2
@@ -249,6 +247,7 @@ def main():
                 if i<len(changes):order.append(changes[i])
                 if i<len(unseen):order.append(unseen[i])
             if bulk:
+                order.sort(key=lambda u:0 if catalog.get(u,{}).get('id') in aliases.values() else 1)
                 # FIFO rotates stalled titles, while partial series receive a share.
                 failures=cursor.setdefault('retries',{})
             for url in order:
@@ -264,7 +263,7 @@ def main():
                         del pending[url]
                         continue
                     old = catalog.get(url)
-                    uid = 'web-'+hashlib.sha256(url.encode()).hexdigest()[:16]
+                    uid = aliases.get(name) or 'web-'+hashlib.sha256(url.encode()).hexdigest()[:16]
                     path = DATA/(uid+'.json')
                     chapters = read(path,[])
                     if old and len(chapters)!=old['count']: raise ValueError('chapter file mismatch')
@@ -281,7 +280,7 @@ def main():
                             stop=err
                             break
                         canonical = chapter.select_one('link[rel="canonical"]')
-                        if 'zettruyen6.com' in base and canonical and canonical.get('href','').rstrip('/')!=link.rstrip('/'):
+                        if canonical and canonical.get('href','').rstrip('/')!=link.rstrip('/'):
                             stalled=True
                             break
                         urls = pages(chapter,link,images)

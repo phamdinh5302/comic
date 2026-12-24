@@ -377,19 +377,19 @@ html[data-world=jade] .book-tile strong{font-family:Georgia,'Times New Roman',se
 /* Clip fixed source navigation while retaining native scrolling within the chapter. */
 .embedded{container-type:inline-size}
 .embedded .window{position:relative;overflow:hidden;height:calc(100vh - var(--head) - 132px);height:max(300px,calc(100dvh - var(--head) - var(--controls,132px)));background:var(--panel);--trim-bottom:56px}
-.embedded.zet{--trim-top:700px}
-.embedded.qq{--trim-top:790px}
+.embedded.net{--trim-top:700px}
+.embedded.bao{--trim-top:790px}
 @container (max-width:780px){
  .embedded .window{--trim-top:735px}
- .qq .window{--trim-top:825px}
+ .bao .window{--trim-top:825px}
 }
 @container (max-width:600px){
  .embedded .window{--trim-top:765px}
- .qq .window{--trim-top:880px}
+ .bao .window{--trim-top:880px}
 }
 @container (max-width:455px){
  .embedded .window{--trim-top:840px}
- .qq .window{--trim-top:995px}
+ .bao .window{--trim-top:995px}
 }
 .embedded .window iframe{position:absolute;top:calc(-1 * var(--trim-top));width:100%;height:calc(100% + var(--trim-top) + var(--trim-bottom));border:0;max-height:none}
 .frame-tools{display:flex;align-items:center;justify-content:space-evenly;gap:4px;flex-wrap:wrap;padding:5px;background:var(--panel);font-size:15px}

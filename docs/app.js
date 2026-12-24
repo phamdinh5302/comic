@@ -1,4 +1,4 @@
-import {cloud} from "./cloud.js?v=21"
+import {cloud} from "./cloud.js?v=24"
 import {dressBanner} from "./seasons.js?v=20"
 const main=document.querySelector('main'), mem=localStorage
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -8,7 +8,7 @@ const jsonFile=async path=>{
  return r.json()
 }
 const connection=cloud.init()
-const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('feed.json').catch(()=>[]),jsonFile('genres.json').catch(()=>({}))])
+const [books,feed,taxonomy]=await Promise.all([jsonFile('books.json'),jsonFile('direct/feed.json').catch(()=>[]),jsonFile('direct/genres.json').catch(()=>({}))])
 const el=id=>document.getElementById(id), html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let scene, loading=false, paused=reduced.matches||mem.pause==='true'
@@ -65,7 +65,18 @@ document.addEventListener('focusin',e=>{
 })
 appearance()
 const url=b=>'#'+b.id
-const read=b=>url(b)+'/'+Math.min(Number(mem[cloud.scope('last'+b.id)])||0,b.chapters.length-1)
+function resumeIndex(b){
+ const last=Number(mem[cloud.scope('last'+b.id)])||0
+ try{
+   const saved=JSON.parse(mem[cloud.scope('place:'+b.id)]||'null')
+   if(saved?.name&&saved.j===last){
+     const index=b.chapters.findIndex(ch=>ch.name===saved.name)
+     if(index>=0)return index
+   }
+ }catch{}
+ return Math.min(last,b.chapters.length-1)
+}
+const read=b=>url(b)+'/'+resumeIndex(b)
 const start=b=>{
  if(!mem[cloud.scope('last'+b.id)])return 'Đọc ngay'
  try{
@@ -140,7 +151,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll(
 const titleKey=b=>norm(b.name).replace(/[^\p{L}\p{N}]/gu,'')
 const seen=new Set(books.map(titleKey))
 for(const b of feed){
- if(!/^web-[a-f0-9]{16}$/.test(b.id)||seen.has(titleKey(b)))continue
+ if(!chapterHost(b)||!/^web-[a-f0-9]{16}$/.test(b.id)||seen.has(titleKey(b)))continue
  seen.add(titleKey(b))
  books.push(b)
 }
@@ -340,15 +351,15 @@ function chapterHost(chapter){
  try{
    const u=new URL(chapter.source)
    if(u.protocol!=='https:'||u.username||u.password||u.port)return
-   if(u.hostname==='www.zettruyen6.com'&&/^\/truyen-tranh\/[^/]+\/chuong-[\d.-]+\/?$/.test(u.pathname))return 'zet'
-   if(u.hostname==='truyenqq.com.vn'&&/^\/[^/]+\/(?:chapter|chuong)-[\d.-]+\/?$/.test(u.pathname))return 'qq'
+   if(u.hostname==='nettruyenus.monster')return 'net'
+   if(u.hostname==='www.baotangtruyen.vip')return 'bao'
  }catch{}
 }
 
 function embedChapter(section,chapter,host){
  section.classList.add('embedded',host)
  section.innerHTML=`<div class="frame-tools">
- <span>${host==='qq'?'TruyenQQ':'ZetTruyen'}</span>
+ <span>${host==='bao'?'Bảo Tàng Truyện':'NetTruyenUS'}</span>
  <button type="button" class="adjust" aria-expanded="false">Căn khung</button>
  <button type="button" class="native">Đọc từng ảnh</button>
  <a href="${esc(chapter.source)}" target="_blank" rel="noopener noreferrer">Mở chương ↗</a>
@@ -392,7 +403,7 @@ function mountReader(b,initial){
    const section=document.createElement('section')
    section.dataset.chapter=j
    const host=chapterHost(chapter)
-   if(host&&mem['imageMode:'+host]!=='direct'){
+   if(host&&mem['imageMode:'+host]==='frame'){
      embedChapter(section,chapter,host)
    }else{
    section.innerHTML=(pages.childElementCount?`<div class="divider">${esc(chapter.name)}</div>`:'')+chapterImages(chapter)
@@ -400,7 +411,7 @@ function mountReader(b,initial){
      const toggle=document.createElement('button')
      toggle.className='chapter'
      toggle.textContent='Đọc cả chương trong khung'
-     toggle.onclick=()=>{delete mem['imageMode:'+host];render()}
+     toggle.onclick=()=>{mem['imageMode:'+host]='frame';render()}
      section.prepend(toggle)
    }
    }
@@ -519,7 +530,7 @@ async function render(){
  if(b?.source&&(!b.chapters||b.syncCount)){
    main.textContent='Đang tải danh sách chương…'
    try{
-     cloud.merge(b,await jsonFile('catalog/'+b.id+'.json?v='+(b.syncVersion||b.updated)))
+     cloud.merge(b,await jsonFile('direct/catalog/'+b.id+'.json?v='+(b.syncVersion||b.updated)))
    }catch{
      if(version===rendering){
        main.innerHTML='<button>Không tải được chương · Thử lại</button>'

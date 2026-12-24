@@ -124,7 +124,7 @@ async function manage(box){
  box.replaceChildren(button('＋ Thêm truyện',()=>editor(box,{id:crypto.randomUUID(),chapters:[]})))
  for(const b of books)box.append(button(b.name,async()=>{
   if(!b.chapters||b.syncCount){
-   const r=await fetch('catalog/'+b.id+'.json')
+   const r=await fetch('direct/catalog/'+b.id+'.json')
    if(!r.ok)throw Error('Chưa tải được danh sách chương')
    merge(b,await r.json())
   }
